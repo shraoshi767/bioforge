@@ -42,7 +42,7 @@ disease logistic regression alone. Only stroke mixes both.
 | Leakage test for all five models | Pass | |
 | Metrics with intervals, calibration plots, ECE | Pass | |
 | All fallback paths | Pass | |
-| Acute symptoms bypass models | Pass | Numbers unverified |
+| Acute symptoms bypass models | **Fails in the app** | Removed from the interface at the owner's request (decision A11); the API still does it. Restore before real use |
 | Rule-driven visit level equals the maximum | Pass | See open question on obesity over-referral |
 | Checks show guideline and citation; unverified marked | Pass | **Nothing is verified** |
 | Report checker and template fallback | Pass | Pattern checks cannot catch every rewording |

@@ -16,7 +16,9 @@ export class ApiError extends Error {
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}) {
   const headers: Record<string, string> = {}
   // The SDK refreshes the short-lived ID token when needed.
-  const token = await auth.currentUser?.getIdToken()
+  // A leftover session must not break requests if the sign-in service is not running; the
+  // server still rejects missing tokens whenever sign-in is on.
+  const token = await auth.currentUser?.getIdToken().catch(() => undefined)
   if (token) headers.Authorization = `Bearer ${token}`
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   let response: Response

@@ -13,6 +13,9 @@
   --soon: #fff6dc;
   --prompt: #ffe9dc;
   --urgent: #8f1014;
+  --ring-low: #1f6fc9;
+  --ring-medium: #a86b00;
+  --ring-high: #c2410c;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,6 +34,9 @@
     --soon: #3a3012;
     --prompt: #3f2415;
     --urgent: #a3161a;
+    --ring-low: #519ced;
+    --ring-medium: #fbb315;
+    --ring-high: #f18a59;
   }
 }
 * { box-sizing: border-box; }
@@ -120,3 +126,15 @@ button.wide { width: 100%; margin-top: 10px; }
 .trend .series { fill: none; stroke: var(--series); stroke-width: 2; }
 .trend .marker { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
 .trend .hit { fill: transparent; }
+.summary { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+.summary h3 { margin: 0 0 8px; }
+.risk-circle { width: 104px; height: 104px; flex: none; }
+.risk-circle circle { fill: none; stroke-width: 10; }
+.risk-circle .track { stroke: var(--grid); }
+.risk-circle .value { stroke-linecap: round; }
+.risk-circle .ring-low { stroke: var(--ring-low); }
+.risk-circle .ring-medium { stroke: var(--ring-medium); }
+.risk-circle .ring-high { stroke: var(--ring-high); }
+.risk-circle text { text-anchor: middle; dominant-baseline: middle; }
+.risk-circle .number { fill: var(--ink); font-size: 22px; font-weight: 700; }
+.risk-circle .caption { fill: var(--ink-2); font-size: 9px; }

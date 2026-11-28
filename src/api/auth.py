@@ -61,16 +61,40 @@ class FirebaseAuthService:
             pass
 
 
+class DisabledAuthService:
+    """Sign-in switched off for local development: everyone is one local user.
+
+    Settings validation allows this only with APP_ENV=local, and requests are accepted only
+    from this machine.
+    """
+
+    user = User("local-dev", True)
+
+    def verify(self, token: str) -> User:
+        return self.user
+
+    def delete_account(self, uid: str) -> None:
+        pass
+
+
+LOOPBACK = ("127.0.0.1", "::1")
+
+
 def current_user(
     request: Request, header: HTTPAuthorizationCredentials | None = Depends(bearer)
 ) -> User:
+    service = request.app.state.auth
+    if isinstance(service, DisabledAuthService):
+        if request.client is None or request.client.host not in LOOPBACK:
+            raise HTTPException(403, "With sign-in off, only this computer may connect.")
+        return service.user
     unauthorised = HTTPException(
         401, "A valid sign-in is required.", headers={"WWW-Authenticate": "Bearer"}
     )
     if header is None or not header.credentials:
         raise unauthorised
     try:
-        return request.app.state.auth.verify(header.credentials)
+        return service.verify(header.credentials)
     except Exception as error:
         log.info("token rejected: %s", type(error).__name__)
         raise unauthorised from None

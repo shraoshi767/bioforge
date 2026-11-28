@@ -14,7 +14,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 
-from src.api.auth import AuthService, FirebaseAuthService, User, current_user, firebase_app
+from src.api.auth import (
+    AuthService,
+    DisabledAuthService,
+    FirebaseAuthService,
+    User,
+    current_user,
+    firebase_app,
+)
 from src.api.schemas import FieldError, canonical_values, request_model
 from src.api.service import Assessor
 from src.api.settings import CONSENT_VERSION, Settings, load_settings, validate
@@ -93,6 +100,9 @@ def create_app(
     )
     app.state.settings = settings
     app.state.repo = repository or _repository(settings)
+    if not settings.auth_enabled:
+        log.warning("sign-in is switched off (local development)")
+        auth_service = DisabledAuthService()
     app.state.auth = auth_service or FirebaseAuthService(firebase_app(settings.project_id))
     app.state.assessor = assessor or Assessor(load_bundle(), generator_from_env())
     app.state.limiter = RateLimiter(settings.assess_rate_per_minute)
@@ -152,6 +162,8 @@ def create_app(
         return app.state.repo
 
     def consented(uid: str) -> bool:
+        if not settings.auth_enabled:
+            return True  # the consent screen belongs to the sign-in flow
         user = repo().get_user(uid)
         return bool(user and user.get("consent", {}).get("version") == CONSENT_VERSION)
 
@@ -189,6 +201,7 @@ def create_app(
                           for k in ("message", "numbers", "verified")},
             "disclaimer": guidelines["report"]["disclaimer"],
             "consent_version": CONSENT_VERSION,
+            "auth_enabled": settings.auth_enabled,
         }
 
     @app.get("/guidelines")

@@ -8,6 +8,14 @@ export default function HowToRead() {
         with that condition. It is a <strong>risk profile</strong>. It does not forecast what will
         happen to you, and only a doctor can tell whether a condition is present.
       </p>
+      <h2>What the percentage means</h2>
+      <p>
+        The circle shows, out of 100, the share of people with answers like yours in that
+        condition&apos;s data who had the condition. It is <strong>not your personal chance</strong>
+        and not a forecast. Data with many cases, such as the kidney hospital sample, gives higher
+        numbers than the general public would. Percentages for different conditions cannot be
+        compared with each other.
+      </p>
       <h2>What the bands mean</h2>
       <dl>
         <dt>Low</dt>
@@ -25,8 +33,7 @@ export default function HowToRead() {
       </p>
       <h2>Doctor-visit advice</h2>
       <p>
-        The advice follows written rules applied to your bands, your measured values and your
-        symptoms. The most urgent rule wins. A language model may write the wording, but it never
+        The advice follows written rules applied to your bands and your measured values. The most urgent rule wins. A language model may write the wording, but it never
         decides the advice.
       </p>
       <h2>What this tool cannot do</h2>

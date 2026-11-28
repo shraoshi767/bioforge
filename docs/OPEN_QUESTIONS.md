@@ -21,6 +21,9 @@ Each item states the default in use until it is answered.
    thresholds differ by age, or should this stay a stated limitation? *Default:* limitation.
 4. **Stroke high band** is empty: no estimate reaches it. *Default:* kept, and reported.
 
+**Before any real use:** the app no longer asks about sudden emergency symptoms (decision A11).
+How should it warn someone with chest pain or stroke signs?
+
 ## Data quality and roles
 
 5. The kidney comparison group is unrepresentative (see above). Can a community-based Indian

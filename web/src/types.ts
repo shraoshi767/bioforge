@@ -30,6 +30,7 @@ export interface FormConfig {
   emergency: Emergency
   disclaimer: string
   consent_version: string
+  auth_enabled: boolean
 }
 
 export interface Me {

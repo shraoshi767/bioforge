@@ -5,7 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import create_app
-from src.api.settings import CONSENT_VERSION, ConfigurationError, Settings, validate
+from src.api.settings import (
+    CONSENT_VERSION,
+    ConfigurationError,
+    Settings,
+    load_settings,
+    validate,
+)
 from src.common import DISEASES, ROOT, config
 from tests.conftest import LOCAL, headers, profile
 
@@ -256,6 +262,29 @@ def test_logs_hold_no_health_values(client, consented, caplog, assessor, monkeyp
         assert secret not in ours, f"{secret!r} appeared in the logs"
 
 
+def test_sign_in_can_be_switched_off_locally(assessor, repo):
+    settings = Settings(app_env="local", db_backend="memory", auth_enabled=False)
+    app = create_app(settings, repo, None, assessor)
+    with TestClient(app, client=("127.0.0.1", 50000)) as local:
+        assert local.get("/form-config").json()["auth_enabled"] is False
+        body = local.post("/assess", json=profile("high_blood_pressure")).json()
+        assert body["saved"] is True
+        assert local.get("/assessments").json()["items"][0]["id"] == body["id"]
+    with TestClient(app, client=("192.168.1.20", 50000)) as other_machine:
+        assert other_machine.get("/assessments").status_code == 403
+
+
+def test_sign_in_is_on_unless_explicitly_off(client, monkeypatch):
+    assert client.get("/form-config").json()["auth_enabled"] is True
+    for value, expected in ((None, True), ("", True), ("no", True), ("0", True), ("False", False)):
+        monkeypatch.setenv("APP_ENV", "local")
+        if value is None:
+            monkeypatch.delenv("AUTH_ENABLED", raising=False)
+        else:
+            monkeypatch.setenv("AUTH_ENABLED", value)
+        assert load_settings().auth_enabled is expected
+
+
 def test_cors_only_for_the_frontend(client):
     ok = client.options("/assess", headers={
         "Origin": LOCAL.frontend_origin, "Access-Control-Request-Method": "POST"})
@@ -286,6 +315,7 @@ def test_production_requires_https(assessor, repo, fake_auth, monkeypatch):
         (Settings(frontend_origin="https://a.example", db_backend="memory"), False),
         (Settings(frontend_origin="*"), False),
         (Settings(frontend_origin="http://a.example"), False),
+        (Settings(frontend_origin="https://a.example", auth_enabled=False), False),
     ],
 )
 def test_unsafe_production_settings_are_refused(settings, emulator, monkeypatch):

@@ -56,5 +56,8 @@ default chosen during the build and open to change.
 | A5 | Report writer is Ollama `gemma4:e4b` by default; `transformers` is optional | 16 GB machine; swappable (spec 13.2) |
 | A6 | Browser sign-in uses session persistence | Safer on shared devices |
 | A7 | Firestore is the database | Spec default |
+| A11 | **User:** the emergency-symptom screen is removed from the app entirely, and the "About you" step is gone (age and sex now open the health history step) | Testers read the symptom boxes as ordinary questions. **Deviates from spec 11.2** and its acceptance check. The API still accepts `acute_symptoms`. Critical entered values still give emergency advice. Restore a symptom warning before any use with real patients |
+| A12 | **User:** each condition shows its estimated probability as a percentage in a circle, with an explanation. 0 and 100 are shown as "<1%" and ">99%" | The probability reflects each dataset's mix of cases, not real prevalence in India |
+| A10 | **User:** sign-in is hidden for now so work can focus on the models (`AUTH_ENABLED=false`, local only). The login, consent and verification code is kept | Temporary. The spec's authentication requirements apply again before any wider use |
 | A8 | The obesity card says the entered BMI outweighs the estimate whenever height and weight are given | The model excludes body measures, so its band can contradict a measured BMI |
 | A9 | When an entered value trips a rule for a condition, that condition's card says to follow the value-based advice whatever the band says | A profile with BP 158/96 or HbA1c 8.1 otherwise showed a plain "Low" card |

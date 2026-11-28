@@ -8,7 +8,7 @@ import type { Summary } from '../types'
 
 const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
 
-export default function History() {
+export default function History({ showAccount }: { showAccount: boolean }) {
   const [items, setItems] = useState<Summary[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -81,7 +81,7 @@ export default function History() {
       {cursor && !loading && (
         <button type="button" className="secondary" onClick={() => load(cursor)}>Load older</button>
       )}
-      <section className="card danger">
+      {showAccount && <section className="card danger">
         <h2>Delete my account</h2>
         <p>This permanently removes every saved record and your sign-in account.</p>
         <label htmlFor="confirm">Type DELETE to confirm</label>
@@ -89,7 +89,7 @@ export default function History() {
         <button type="button" disabled={confirmText !== 'DELETE'} onClick={removeAccount}>
           Delete my account and data
         </button>
-      </section>
+      </section>}
     </div>
   )
 }

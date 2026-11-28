@@ -1,6 +1,6 @@
 import { onAuthStateChanged, sendEmailVerification, signOut, type User } from 'firebase/auth'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
 import { auth, usingEmulators } from './firebase'
 import Assess from './pages/Assess'
@@ -45,56 +45,70 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [form, setForm] = useState<FormConfig | null>(null)
   const [error, setError] = useState('')
+  // Changes on every navigation, so choosing "New check" always starts a fresh form.
+  const { key: visit } = useLocation()
+  // The server decides whether sign-in is used (AUTH_ENABLED). Assume yes until it answers.
+  const authOn = form?.auth_enabled ?? true
 
   useEffect(() => onAuthStateChanged(auth, (next) => {
     setUser(next)
     setMe(null)
   }), [])
 
-  const load = useCallback(async () => {
+  const loadForm = useCallback(async () => {
     setError('')
     try {
-      const [meData, formData] = await Promise.all([
-        api<Me>('/me'),
-        api<FormConfig>('/form-config'),
-      ])
-      setMe(meData)
-      setForm(formData)
+      setForm(await api<FormConfig>('/form-config'))
     } catch (e) {
       setError((e as Error).message)
     }
   }, [])
 
+  const loadMe = useCallback(async () => {
+    setError('')
+    try {
+      setMe(await api<Me>('/me'))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [])
+
+  useEffect(() => { void loadForm() }, [loadForm])
+
   useEffect(() => {
-    if (user) void load()
-  }, [user, load])
+    if (authOn && form && user) void loadMe()
+  }, [authOn, form, user, loadMe])
+
+  // With sign-in off there is no account, consent step or email to verify.
+  const ready = !!form && (!authOn || (!!user && !!me?.consented))
+  const canSave = !authOn || !!me?.email_verified
 
   let page
-  if (user === undefined) page = <p>Loading…</p>
-  else if (!user) {
+  if (error) {
+    page = (
+      <div className="card" role="alert">
+        <p>{error}</p>
+        <button type="button" onClick={() => (form ? loadMe() : loadForm())}>Try again</button>
+      </div>
+    )
+  } else if (!form || (authOn && user === undefined)) page = <p>Loading…</p>
+  else if (authOn && !user) {
     page = (
       <Routes>
         <Route path="/how-to-read" element={<HowToRead />} />
         <Route path="*" element={<SignIn />} />
       </Routes>
     )
-  } else if (error) {
-    page = (
-      <div className="card" role="alert">
-        <p>{error}</p>
-        <button type="button" onClick={load}>Try again</button>
-      </div>
-    )
-  } else if (!me || !form) page = <p>Loading…</p>
-  else if (!me.consented) {
-    page = <Consent form={form} onAccepted={load} />
+  } else if (authOn && !me) page = <p>Loading…</p>
+  else if (authOn && !me!.consented) {
+    page = <Consent form={form} onAccepted={loadMe} />
   } else {
     page = (
       <>
-        {!me.email_verified && <VerifyBanner onVerified={load} />}
+        {!canSave && <VerifyBanner onVerified={loadMe} />}
         <Routes>
-          <Route path="/" element={<Assess form={form} canSave={me.email_verified} />} />
-          <Route path="/history" element={<History />} />
+          <Route path="/" element={<Assess key={visit} form={form} canSave={canSave} />} />
+          <Route path="/history" element={<History showAccount={authOn} />} />
           <Route path="/history/:id" element={<Record />} />
           <Route path="/how-to-read" element={<HowToRead />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -109,14 +123,14 @@ export default function App() {
       <header>
         <Link to="/" className="brand">Health Risk Advisor</Link>
         <nav aria-label="Main">
-          {user && me?.consented && (
+          {ready && (
             <>
               <NavLink to="/" end>New check</NavLink>
               <NavLink to="/history">History</NavLink>
             </>
           )}
           <NavLink to="/how-to-read">How to read this</NavLink>
-          {user && (
+          {authOn && user && (
             <button type="button" className="link" onClick={() => signOut(auth)}>Sign out</button>
           )}
         </nav>

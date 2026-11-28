@@ -9,7 +9,6 @@ acute_symptoms:
   - {id: fainting, label: "Fainting"}
 
 sections:
-  - {id: basics, title: "About you"}
   - {id: history, title: "Your health history"}
   - {id: body, title: "Body measurements"}
   - {id: lifestyle, title: "Daily habits"}
@@ -32,9 +31,9 @@ safety_fields:
    glucose, glucose_type, hba1c, creatinine, egfr, urine_protein]
 
 fields:
-  age: {short: "age", section: basics, type: number, label: "Age", unit: years, min: 18, max: 110, integer: true,
+  age: {short: "age", section: history, type: number, label: "Age", unit: years, min: 18, max: 110, integer: true,
         help: "Your age in completed years. This tool is for adults only.", unknown_allowed: false}
-  sex: {short: "sex", section: basics, type: select, label: "Sex", unknown_allowed: false,
+  sex: {short: "sex", section: history, type: select, label: "Sex", unknown_allowed: false,
         help: "Used because some health ranges differ between men and women.",
         options: [{value: female, label: Female}, {value: male, label: Male}]}
   diagnosed_conditions:

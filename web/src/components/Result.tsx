@@ -2,6 +2,7 @@ import type { Ref } from 'react'
 import type { Assessment, DiseaseResult } from '../types'
 import EmergencyPanel from './EmergencyPanel'
 import Markdown from './Markdown'
+import RiskCircle from './RiskCircle'
 
 const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
 const STATUS = {
@@ -32,14 +33,17 @@ function Card({ result }: { result: DiseaseResult }) {
   if (result.unverified_guideline) badges.push('unverified guideline')
   return (
     <article className="card disease">
-      <h3>{result.name}</h3>
-      {result.status === 'ok' && result.band ? (
-        <p>
-          <span className={`chip band-${result.band}`}>{BAND[result.band]} estimated risk</span>
-        </p>
-      ) : (
-        <p><span className="chip">{STATUS[result.status]}</span></p>
-      )}
+      <div className="summary">
+        <RiskCircle probability={result.probability} band={result.band} />
+        <div>
+          <h3>{result.name}</h3>
+          {result.status === 'ok' && result.band ? (
+            <span className={`chip band-${result.band}`}>{BAND[result.band]} estimated risk</span>
+          ) : (
+            <span className="chip">{STATUS[result.status]}</span>
+          )}
+        </div>
+      </div>
       {result.message && <p>{result.message}</p>}
       {result.factors.length > 0 && (
         <>
@@ -83,6 +87,11 @@ export default function Result({ assessment: a, headingRef }: {
       {a.results.length > 0 && (
         <>
           <h2>Your five conditions</h2>
+          <p className="help">
+            Each circle shows the share of people with similar answers in that condition&apos;s
+            data who had it. It is not a diagnosis or a forecast, and the data is mostly not from
+            India. The low, medium and high cut-offs differ between conditions.
+          </p>
           <div className="grid">{a.results.map((r) => <Card key={r.disease} result={r} />)}</div>
         </>
       )}

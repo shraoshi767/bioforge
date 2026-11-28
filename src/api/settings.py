@@ -20,6 +20,7 @@ class Settings:
     project_id: str = "demo-risk-advisor"
     db_backend: str = "firestore"
     assess_rate_per_minute: int = 20
+    auth_enabled: bool = True  # False switches sign-in off, for local development only
 
     @property
     def local(self) -> bool:
@@ -33,6 +34,8 @@ def load_settings() -> Settings:
         project_id=os.getenv("FIREBASE_PROJECT_ID") or "demo-risk-advisor",
         db_backend=os.getenv("DB_BACKEND") or "firestore",
         assess_rate_per_minute=int(os.getenv("ASSESS_RATE_PER_MINUTE") or 20),
+        # Only the exact word "false" switches sign-in off.
+        auth_enabled=(os.getenv("AUTH_ENABLED") or "true").strip().lower() != "false",
     )
     validate(settings)
     return settings
@@ -42,6 +45,8 @@ def validate(settings: Settings) -> None:
     """The auth emulator accepts unsigned tokens, so it must never run outside local mode."""
     if settings.local:
         return
+    if not settings.auth_enabled:
+        raise ConfigurationError("AUTH_ENABLED=false is only allowed when APP_ENV=local")
     present = [v for v in EMULATOR_VARIABLES if os.getenv(v)]
     if present:
         raise ConfigurationError(f"{present} may only be set when APP_ENV=local")

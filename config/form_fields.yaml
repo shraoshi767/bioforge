@@ -13,8 +13,8 @@ acute_symptoms:
 - id: fainting
   label: Fainting
 sections:
-- id: basics
-  title: About you
+- id: history
+  title: Your health history
   fields:
   - name: age
     type: number
@@ -57,9 +57,6 @@ sections:
     - obesity
     optional_for: []
     safety_rule: true
-- id: history
-  title: Your health history
-  fields:
   - name: diagnosed_conditions
     type: multiselect
     label: Has a doctor already told you that you have any of these?

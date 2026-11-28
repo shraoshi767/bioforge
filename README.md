@@ -8,6 +8,9 @@ whether and how soon to see a doctor, and a history of past checks.
 
 **Decision support only. Not a diagnosis. A prototype, not cleared for real patients.**
 
+Each condition is shown with a band and a percentage. The percentage is relative to that
+condition's dataset; it is not a person's real-world chance.
+
 ## Honest limitations
 
 - Most datasets are cross-sectional. The models estimate a **risk profile** resembling people who
@@ -83,6 +86,11 @@ logged in `reports/evaluation_log.jsonl`.
 scripts/run_local.sh
 ```
 
+**Sign-in is currently switched off** (`AUTH_ENABLED=false` in `.env`): the app opens straight on
+the form, history is kept in memory and no emulators start. This works only with `APP_ENV=local`,
+from this computer. Set `AUTH_ENABLED=true` to bring back login, consent and email verification;
+the rest of this section then applies.
+
 Open <http://localhost:5173>. This uses the Firebase **emulators** with the demo project, so data
 disappears when you stop. After signing up with email, copy the verification link printed in the
 terminal into your browser, then press "I have verified it". The Google button opens the
@@ -120,6 +128,7 @@ Read [docs/PRIVACY.md](docs/PRIVACY.md) first.
 |---|---|---|
 | `APP_ENV` | `local` allows http and emulators | `production` |
 | `FRONTEND_ORIGIN` | the one allowed browser origin | `http://localhost:5173` |
+| `AUTH_ENABLED` | `false` switches sign-in off (local only) | `true` |
 | `FIREBASE_PROJECT_ID` | Firebase project | `demo-risk-advisor` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | service account key path | platform default |
 | `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST` | local only | unset |
