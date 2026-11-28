@@ -150,6 +150,13 @@ def test_emergency_answer_even_with_bad_form_and_no_consent(client, repo):
     assert body["saved"] is False and repo.assessments == {}
 
 
+def test_emergency_tolerates_junk_and_repeats(client, consented):
+    payload = {"acute_symptoms": [{"x": 1}, "chest_pain", "chest_pain", 7]}
+    body = client.post("/assess", json=payload, headers=headers()).json()
+    assert body["overall_visit_level"] == "emergency"
+    assert sum("Chest pain" in r for r in body["overall_visit_reasons"]) == 1
+
+
 def test_save_false_stores_nothing(client, consented):
     body = assess(client, save=False).json()
     assert body["saved"] is False and body["id"] is None

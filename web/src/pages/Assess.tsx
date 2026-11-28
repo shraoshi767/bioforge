@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api'
 import EmergencyPanel from '../components/EmergencyPanel'
 import Field, { type Answer } from '../components/Field'
@@ -38,7 +38,7 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
   const total = form.sections.length
 
   // Prefill stable answers from the latest saved record.
-  useEffect(() => {
+  const prefill = useCallback(() => {
     api<{ inputs: Record<string, Value> }>('/me/prefill')
       .then(({ inputs }) => {
         setAnswers((current) => {
@@ -53,6 +53,8 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
       .catch(() => undefined) // prefill is a convenience only
   }, [])
 
+  useEffect(prefill, [prefill])
+
   useEffect(() => {
     heading.current?.focus()
     window.scrollTo(0, 0)
@@ -66,6 +68,10 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
     setUrgent(false)
     setErrors({})
     setMessage('')
+    // Old measurements must never carry into a new check.
+    setAnswers({})
+    setSave(true)
+    prefill()
   }
 
   const sendUrgent = async () => {

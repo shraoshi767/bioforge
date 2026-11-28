@@ -120,6 +120,17 @@ def check_report(report: str, data: dict) -> list[str]:
         cleaned = _normalise(section)
         if _normalise(disease["status_line"]) not in cleaned:
             problems.append(f"{disease['name']}: band or status line missing or wrong")
+        labels = [_normalise(f["label"]) for f in disease["factors"]]
+        if disease["status"] == "ok" and labels and not any(x in cleaned for x in labels):
+            problems.append(f"{disease['name']}: reasons are missing")
+        for factor in disease["factors"]:
+            stated_way = re.search(
+                re.escape(_normalise(factor["label"]))
+                + r"\W{0,3}(?:it )?(raise[sd]|lower(?:s|ed))",
+                cleaned,
+            )
+            if stated_way and stated_way.group(1)[:5] != factor["direction"][:5]:
+                problems.append(f"{disease['name']}: a factor's direction is reversed")
         for found in re.findall(r"\b(?:band|status)\s*:\s*([a-z ,]+)", cleaned):
             expected = _normalise(disease["status_line"]).split(": ", 1)[1]
             if not found.startswith(expected):

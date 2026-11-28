@@ -1,0 +1,2 @@
+{"at": "2026-11-28T16:24:12+00:00", "bundle": "20261128-162246", "forced_reason": null}
+{"at": "2026-11-28T16:25:28+00:00", "bundle": "20261128-162246", "forced_reason": "redraw calibration plots: identical predictions were split across bins; no model, threshold or metric change"}

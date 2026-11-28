@@ -401,11 +401,9 @@ sections:
     max: 1000
     unknown_allowed: true
     help: From a recent blood test or meter.
-    used_by:
-    - ckd
+    used_by: []
     required_for: []
-    optional_for:
-    - ckd
+    optional_for: []
     safety_rule: true
   - name: glucose_type
     type: select
@@ -417,11 +415,9 @@ sections:
       label: Fasting
     - value: random
       label: Any other time
-    used_by:
-    - ckd
+    used_by: []
     required_for: []
-    optional_for:
-    - ckd
+    optional_for: []
     safety_rule: true
   - name: hba1c
     type: number
@@ -587,7 +583,6 @@ models:
     - poor_appetite
     - pedal_edema
     - known_anemia
-    - random_glucose
     required:
     - known_high_bp
     - known_diabetes
@@ -595,4 +590,3 @@ models:
     - pedal_edema
     optional:
     - known_anemia
-    - random_glucose

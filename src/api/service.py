@@ -19,6 +19,10 @@ NOTE_MEASURED_BMI = (
     "Your entered height and weight give a BMI of {bmi}. This estimate does not use them, so "
     "rely on the measured BMI over this band."
 )
+NOTE_ENTERED_VALUES = (
+    "Your entered values for this are outside the usual range. This estimate does not use them, "
+    "so follow the advice on your values, whatever the band says."
+)
 NOTE_UNVERIFIED = "Some of the guideline rules used here are not yet verified by a clinician."
 NOTE_PREVALENCE = (
     "Bands compare you with the people in the data used, not with how common these conditions "
@@ -120,12 +124,19 @@ class Assessor:
     def assess(self, values: dict) -> dict:
         features, rule_values = derive_features(values)
         results = [self._disease_result(d, features, values) for d in DISEASES]
-        if "bmi" in rule_values:
-            for result in results:
-                if result["disease"] == "obesity" and result["status"] == "ok":
-                    result["message"] = NOTE_MEASURED_BMI.format(bmi=rule_values["bmi"])
         bands = {r["disease"]: r["band"] for r in results if r["status"] == "ok"}
         advice = engine.advise(rule_values, bands, known_conditions(values))
+        abnormal = {r["disease"] for r in config("guidelines")["rules"]
+                    if r["id"] in advice.fired_rules}
+        for result in results:
+            if result["status"] != "ok":
+                continue
+            # Body measures and lab values act through rules, so a band must not seem to
+            # contradict them.
+            if result["disease"] == "obesity" and "bmi" in rule_values:
+                result["message"] = NOTE_MEASURED_BMI.format(bmi=rule_values["bmi"])
+            elif result["disease"] in abnormal:
+                result["message"] = NOTE_ENTERED_VALUES
         for result in results:
             result["unverified_guideline"] = result["disease"] in advice.unverified_diseases or any(
                 not c["verified"] and config("guidelines")["checks"][c["id"]]["disease"]

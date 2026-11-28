@@ -1,6 +1,6 @@
 {
-  "version": "20261128-154448",
-  "git_commit": "uncommitted",
+  "version": "20261128-162246",
+  "git_commit": "6398fa72d48ed89c452dabf30d18baa3ac56fbc4-dirty",
   "seed": 42,
   "lightgbm_trials": 40,
   "library_versions": {
@@ -62,7 +62,7 @@
       "moderate_confidence": true,
       "low_confidence": false,
       "limited_model": false,
-      "suspected_leak": true
+      "suspected_leak": false
     }
   }
 }

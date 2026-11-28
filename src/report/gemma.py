@@ -28,17 +28,23 @@ Rules, all mandatory:
   or "factors that contributed to this estimate". Factors are not causes.
 - State the overall doctor-visit advice first, copying overall_visit_text exactly.
 - Do not name a medicine. Do not suggest any check that is not in suggested_checks.
+- Every disease with status "ok" MUST explain its reasons. Copy at least two factor labels
+  exactly as written in its factors list. Never leave a disease section with only the band.
 - Use exactly this Markdown structure and these headings:
 
 ## Overall advice
 (overall_visit_text in bold, then the reasons as bullets)
 
 ## <disease name>        (one section for every disease, in the given order)
-(the status_line copied exactly on its own line, then one or two sentences about the factors,
-or the message when the status is not ok)
+(the status_line copied exactly on its own line)
+(if the status is "ok": one or two sentences beginning "Factors that contributed to this
+estimate:", naming the factor labels and whether each raised or lowered it)
+(if the disease ALSO has a message: copy it on a new line AFTER the factor sentence. A message
+never replaces the factor sentence.)
 
 ## Suggested checks
-(one bullet per item in suggested_checks, each starting with its exact name)
+(one bullet per item in suggested_checks, each starting with its exact name; if the list is
+empty write this sentence with no bullet: No specific follow-up checks are suggested.)
 
 ## Important note
 (any notes, then the disclaimer copied exactly)
@@ -67,6 +73,16 @@ class OllamaGenerator:
         except (httpx.HTTPError, ValueError):
             return False
         return any(self.model in (t.get("name"), t.get("model")) for t in tags)
+
+    def warm_up(self) -> None:
+        """Load the model ahead of the first request. Failures are harmless."""
+        try:
+            httpx.post(
+                f"{self.url}/api/generate", timeout=self.timeout,
+                json={"model": self.model, "keep_alive": "15m"},
+            )
+        except httpx.HTTPError as error:
+            log.info("report model warm-up skipped: %s", type(error).__name__)
 
     def generate(self, system: str, user: str) -> str:
         response = httpx.post(
@@ -133,7 +149,7 @@ def generator_from_env() -> Generator | None:
         return OllamaGenerator(
             os.getenv("GEMMA_MODEL", "gemma4:e4b"),
             os.getenv("OLLAMA_URL", "http://127.0.0.1:11434"),
-            float(os.getenv("GEMMA_TIMEOUT_SECONDS", "90")),
+            float(os.getenv("GEMMA_TIMEOUT_SECONDS", "180")),
         )
     if backend == "transformers":
         return TransformersGenerator(

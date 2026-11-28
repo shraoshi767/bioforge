@@ -69,6 +69,10 @@ Run from the project folder, in this order:
 .venv/bin/python scripts/make_model_card.py
 ```
 
+The repository already contains the first run's reports, so reproducing the pipeline creates a
+new bundle and needs `evaluate.py --force "reproduction"` before `make_model_card.py`. The files
+`shap_background.parquet` (sample dataset rows) are written locally by training and not committed.
+
 `derive_form.py` and `train.py` take a while on the 250,000-row survey. `evaluate.py` refuses to
 run a second time; `--force "reason"` exists for documented reasons, never for tuning, and is
 logged in `reports/evaluation_log.jsonl`.
@@ -121,7 +125,7 @@ Read [docs/PRIVACY.md](docs/PRIVACY.md) first.
 | `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST` | local only | unset |
 | `DB_BACKEND` | `firestore` or `memory` (local only) | `firestore` |
 | `GEMMA_BACKEND` | `ollama`, `transformers`, `none` | `ollama` |
-| `GEMMA_MODEL`, `OLLAMA_URL`, `GEMMA_TIMEOUT_SECONDS` | Ollama settings | `gemma4:e4b`, local, 90 |
+| `GEMMA_MODEL`, `OLLAMA_URL`, `GEMMA_TIMEOUT_SECONDS` | Ollama settings | `gemma4:e4b`, local, 180 |
 | `GEMMA_TRANSFORMERS_MODEL` | for the transformers backend (also install `torch`, `transformers`) | `google/gemma-4-E4B-it` |
 | `ASSESS_RATE_PER_MINUTE` | per-user limit | 20 |
 

@@ -120,6 +120,13 @@ def subgroups(frame, y, p, medium: float) -> list[dict]:
     return out
 
 
+def quantile_bins(p: np.ndarray, n_bins: int) -> list[np.ndarray]:
+    """Roughly equal-sized bins that never split identical predictions."""
+    edges = np.unique(np.quantile(p, np.linspace(0, 1, n_bins + 1)[1:-1], method="lower"))
+    index = np.searchsorted(edges, p, side="left")
+    return [np.flatnonzero(index == i) for i in np.unique(index)]
+
+
 def calibration_plot(path: Path, disease: str, y, predictions: dict) -> None:
     n_bins = 10 if y.sum() >= 200 else 5
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#c2c2c2"})
@@ -127,8 +134,7 @@ def calibration_plot(path: Path, disease: str, y, predictions: dict) -> None:
     axis.plot([0, 1], [0, 1], color="#666666", linewidth=1, linestyle="--",
               label="Perfect calibration")
     for name, p in predictions.items():
-        order = np.argsort(p, kind="stable")
-        chunks = np.array_split(order, n_bins)
+        chunks = quantile_bins(p, n_bins)
         axis.plot([p[c].mean() for c in chunks], [y[c].mean() for c in chunks],
                   color=COLOURS[name], marker=MARKERS[name], markersize=6, linewidth=2,
                   label=LABELS[name])

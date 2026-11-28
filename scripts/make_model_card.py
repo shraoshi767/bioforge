@@ -49,8 +49,10 @@ FAILURES = {
         "pressure, poor appetite or swelling. Any one of these answers pushes the estimate very "
         "high. The test score reflects that sampling and will not hold in the community.",
         "No sex information; age was not selected.",
-        "Laboratory values were excluded because they were missing far more often in patients "
-        "with kidney disease.",
+        "Laboratory values, including blood sugar, were excluded because blanks were tied to "
+        "the label. Kidney tests act only through rules.",
+        "It cannot detect kidney disease in people who report no history or symptoms: see the "
+        "observed rate in the low band above.",
     ],
 }
 
@@ -192,9 +194,10 @@ def main() -> None:
         "- **No model is validated on the general Indian population.** Only the kidney data is "
         "Indian, from one hospital.",
         "- Small datasets give wide intervals and deserve less trust.",
-        "- Test sets were held out before feature selection and tuning, and evaluated once. "
-        "Before the split was made, quick signal checks on the full files were used to choose "
-        "data sources (see `DECISIONS.md`).",
+        "- Test sets were held out before feature selection and tuning. Models and thresholds "
+        "were frozen before the single evaluation; every evaluation run is listed in "
+        "`reports/evaluation_log.jsonl`. Before the split was made, quick signal checks on the "
+        "full files were used to choose data sources (see `DECISIONS.md`).",
         "- Probabilities and bands are relative to the data used.", "",
         "## Summary", "",
     ]

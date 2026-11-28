@@ -55,6 +55,7 @@ h1:focus { outline: none; }
 .card h2:first-child, .card h3:first-child { margin-top: 0; }
 .narrow { max-width: 26rem; margin-left: auto; margin-right: auto; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.grid { margin-bottom: 16px; }
 .grid .card { margin: 0; }
 label { display: block; font-weight: 600; margin-bottom: 4px; }
 input:not([type="checkbox"]):not([type="radio"]), select { font: inherit; color: var(--ink);

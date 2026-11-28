@@ -671,7 +671,7 @@ Female 21.0    1.52    56.0                            yes   no   3.0  3.0 Somet
 | potassium | 21.8% |
 | random_glucose | 9.4% |
 
-**Excluded from this model (leakage, spec 9.2):** creatinine, egfr, urea, urine_albumin, urine_protein, urine_sugar, specific_gravity, urine_red_cells, urine_pus_cells, urine_pus_clumps, urine_bacteria, sc, bu, al, sg, su, rbc, pc, pcc, ba
+**Excluded from this model (leakage, spec 9.2):** random_glucose, creatinine, egfr, urea, urine_albumin, urine_protein, urine_sugar, specific_gravity, urine_red_cells, urine_pus_cells, urine_pus_clumps, urine_bacteria, sc, bu, al, sg, su, rbc, pc, pcc, ba
 
 **Held out for other reasons:** bp: unclear whether systolic or diastolic (spec 6.4)
 

@@ -54,6 +54,8 @@ def test_faithful_report_passes():
         ("These results are estimates.", "Ask about starting amlodipine."),
         ("## Diabetes", "## Cancer"),
         (DATA["disclaimer"], ""),
+        ("Factors that pushed this estimate up: age 52.", ""),
+        ("Factors that pushed this estimate up: age 52.", "Factors: age 52 lowered it."),
     ],
 )
 def test_invented_content_fails(old, new):
@@ -115,6 +117,19 @@ def test_template_reports_pass_the_checker_with_gemma_disabled(assessor, name, m
     result = assessor.assess(canonical_values(body["inputs"], body.get("units", {})))
     assert result["report"]["generator"] == "template"
     assert check_report(result["report"]["text"], seen["data"]) == []
+
+
+def test_cards_do_not_let_a_band_contradict_entered_values(assessor):
+    def results(name):
+        body = profile(name)
+        out = assessor.assess(canonical_values(body["inputs"], body.get("units", {})))
+        return {r["disease"]: r for r in out["results"]}
+
+    assert "outside the usual range" in results("high_blood_pressure")["hypertension"]["message"]
+    glucose = results("high_glucose")
+    assert "outside the usual range" in glucose["diabetes"]["message"]
+    assert glucose["hypertension"]["message"] is None
+    assert "BMI of 20.8" in results("healthy")["obesity"]["message"]
 
 
 def test_emergency_report(assessor):

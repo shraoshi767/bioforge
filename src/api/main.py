@@ -225,7 +225,9 @@ def create_app(
         assessor: Assessor = app.state.assessor
         symptoms = payload.get("acute_symptoms")
         known = {s["id"] for s in config("form_fields")["acute_symptoms"]}
-        urgent = [s for s in symptoms if s in known] if isinstance(symptoms, list) else []
+        urgent = []
+        if isinstance(symptoms, list):
+            urgent = list(dict.fromkeys(s for s in symptoms if isinstance(s, str) and s in known))
         if urgent:
             # Safety first: an emergency answer never depends on the rest of the form being
             # valid, on consent or on email verification.
@@ -336,4 +338,8 @@ def app_factory() -> FastAPI:
     """For `uvicorn src.api.main:app_factory --factory`."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    return create_app()
+    app = create_app()
+    generator = app.state.assessor.generator
+    if hasattr(generator, "warm_up"):
+        threading.Thread(target=generator.warm_up, daemon=True).start()
+    return app

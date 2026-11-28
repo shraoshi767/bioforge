@@ -67,3 +67,5 @@ ckd:
   population_caveat: false
   # Hospital sample with 62 percent CKD: probabilities do not match the general population.
   prevalence_caveat: true
+  prototype_only: true
+  prototype_reason: "Small single-hospital sample whose comparison group has almost no diabetes, high blood pressure, poor appetite or swelling."
