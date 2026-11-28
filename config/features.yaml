@@ -1,0 +1,260 @@
+# Canonical feature definitions (reviewed against the data audit).
+# type: numeric | binary | categorical
+# easy: a patient can usually answer without a recent lab report
+# phrase / negative: wording used in "reasons". {v} is the value.
+features:
+  age:
+    type: numeric
+    unit: years
+    range: [18, 110]
+    easy: true
+    group: basics
+    phrase: "age {v}"
+  sex:
+    type: categorical
+    categories: [female, male]
+    easy: true
+    group: basics
+    phrase: "sex: {v}"
+  bmi:
+    type: numeric
+    unit: kg/m2
+    range: [12, 90]
+    easy: true
+    group: body
+    inputs: [height_cm, weight_kg]
+    phrase: "BMI {v}"
+  smoking_status:
+    type: categorical
+    categories: [never, former, current]
+    easy: true
+    group: lifestyle
+    inputs: [smoking_status]
+    phrase: "smoking: {v}"
+  ever_smoked:
+    type: binary
+    easy: true
+    group: lifestyle
+    inputs: [smoking_status]
+    phrase: "a history of smoking"
+    negative: "no history of smoking"
+  heavy_alcohol:
+    type: binary
+    easy: true
+    group: lifestyle
+    phrase: "heavy alcohol use"
+    negative: "no heavy alcohol use"
+  physically_active:
+    type: binary
+    easy: true
+    group: lifestyle
+    phrase: "physical activity in the past 30 days"
+    negative: "no physical activity outside work in the past 30 days"
+  eats_fruit_daily:
+    type: binary
+    easy: true
+    group: lifestyle
+    phrase: "eating fruit daily"
+    negative: "not eating fruit daily"
+  eats_vegetables_daily:
+    type: binary
+    easy: true
+    group: lifestyle
+    phrase: "eating vegetables daily"
+    negative: "not eating vegetables daily"
+  general_health:
+    type: numeric
+    range: [1, 5]
+    easy: true
+    group: wellbeing
+    phrase: "self-rated health: {v}"
+    value_labels: {1: excellent, 2: very good, 3: good, 4: fair, 5: poor}
+  physical_unhealthy_days:
+    type: numeric
+    unit: days
+    range: [0, 30]
+    easy: true
+    group: wellbeing
+    phrase: "{v} days of poor physical health in the past 30 days"
+  mental_unhealthy_days:
+    type: numeric
+    unit: days
+    range: [0, 30]
+    easy: true
+    group: wellbeing
+    phrase: "{v} days of poor mental health in the past 30 days"
+  difficulty_walking:
+    type: binary
+    easy: true
+    group: wellbeing
+    phrase: "serious difficulty walking or climbing stairs"
+    negative: "no serious difficulty walking"
+  known_high_bp:
+    type: binary
+    easy: true
+    group: history
+    inputs: [diagnosed_conditions]
+    phrase: "reported high blood pressure"
+    negative: "no reported high blood pressure"
+  known_high_cholesterol:
+    type: binary
+    easy: false
+    group: history
+    phrase: "reported high cholesterol"
+    negative: "no reported high cholesterol"
+  known_diabetes:
+    type: binary
+    easy: true
+    group: history
+    inputs: [diagnosed_conditions]
+    phrase: "reported diabetes"
+    negative: "no reported diabetes"
+  known_heart_disease:
+    type: binary
+    easy: true
+    group: history
+    phrase: "reported heart disease"
+    negative: "no reported heart disease"
+  previous_stroke:
+    type: binary
+    easy: true
+    group: history
+    inputs: [diagnosed_conditions]
+    phrase: "a reported previous stroke"
+    negative: "no reported previous stroke"
+  poor_appetite:
+    type: binary
+    easy: true
+    group: symptoms
+    phrase: "poor appetite"
+    negative: "normal appetite"
+  pedal_edema:
+    type: binary
+    easy: true
+    group: symptoms
+    phrase: "swelling of the feet or ankles"
+    negative: "no swelling of the feet or ankles"
+  known_anemia:
+    type: binary
+    easy: false
+    group: symptoms
+    phrase: "reported anaemia (low blood count)"
+    negative: "no reported anaemia"
+  hemoglobin:
+    type: numeric
+    unit: g/dL
+    range: [3, 22]
+    easy: false
+    group: labs
+    phrase: "haemoglobin {v} g/dL"
+  packed_cell_volume:
+    type: numeric
+    unit: percent
+    range: [9, 70]
+    easy: false
+    group: labs
+    phrase: "packed cell volume {v} percent"
+  white_cell_count:
+    type: numeric
+    unit: cells/cumm
+    range: [1000, 60000]
+    easy: false
+    group: labs
+    phrase: "white cell count {v}"
+  red_cell_count:
+    type: numeric
+    unit: million/cumm
+    range: [1, 9]
+    easy: false
+    group: labs
+    phrase: "red cell count {v}"
+  sodium:
+    type: numeric
+    unit: mEq/L
+    range: [100, 180]
+    easy: false
+    group: labs
+    phrase: "sodium {v} mEq/L"
+  potassium:
+    type: numeric
+    unit: mEq/L
+    range: [1.5, 10]
+    easy: false
+    group: labs
+    phrase: "potassium {v} mEq/L"
+  random_glucose:
+    type: numeric
+    unit: mg/dL
+    range: [20, 1000]
+    easy: false
+    group: labs
+    inputs: [glucose, glucose_type]
+    phrase: "random blood glucose {v} mg/dL"
+
+# Candidate model inputs per dataset after harmonisation.
+candidates:
+  hypertension:
+    [age, sex, bmi, ever_smoked, heavy_alcohol, physically_active, eats_fruit_daily,
+     eats_vegetables_daily, general_health, physical_unhealthy_days, mental_unhealthy_days,
+     difficulty_walking, known_high_cholesterol, known_heart_disease, previous_stroke, known_diabetes]
+  diabetes:
+    [age, sex, bmi, ever_smoked, heavy_alcohol, physically_active, eats_fruit_daily,
+     eats_vegetables_daily, general_health, physical_unhealthy_days, mental_unhealthy_days,
+     difficulty_walking, known_high_cholesterol, known_heart_disease, previous_stroke, known_high_bp]
+  obesity:
+    [age, sex, ever_smoked, heavy_alcohol, physically_active, eats_fruit_daily,
+     eats_vegetables_daily, general_health, physical_unhealthy_days, mental_unhealthy_days,
+     difficulty_walking, known_high_cholesterol, known_heart_disease, previous_stroke,
+     known_high_bp, known_diabetes]
+  stroke:
+    [age, sex, bmi, smoking_status, known_high_bp, known_heart_disease]
+  ckd:
+    [age, known_high_bp, known_diabetes, known_heart_disease, poor_appetite, pedal_edema,
+     known_anemia, hemoglobin, packed_cell_volume, white_cell_count, red_cell_count, sodium,
+     potassium, random_glucose]
+
+# Leakage policy (spec 9.2). These never enter that disease's model. The test suite enforces it.
+excluded_from_model:
+  hypertension: [sbp, dbp, known_high_bp, HighBP]
+  diabetes: [glucose, random_glucose, fasting_glucose, hba1c, known_diabetes, Diabetes_012]
+  obesity: [bmi, height_cm, weight_kg, waist_cm, BMI]
+  stroke: [stroke]
+  ckd:
+    [random_glucose, creatinine, egfr, urea, urine_albumin, urine_protein, urine_sugar, specific_gravity,
+     urine_red_cells, urine_pus_cells, urine_pus_clumps, urine_bacteria, sc, bu, al, sg, su, rbc,
+     pc, pcc, ba]
+
+# Specific reasons, where the exclusion is not simply "defines the label".
+excluded_reasons:
+  ckd:
+    random_glucose: >-
+      blank values act as a label proxy among people who answer no to every history question
+      (a healthy profile with no sugar value scored high)
+
+# Columns kept out of models for reasons other than label definition.
+held_out:
+  hypertension:
+    Education: "socio-economic proxy (spec 6.2.7)"
+    Income: "socio-economic proxy (spec 6.2.7)"
+    AnyHealthcare: "healthcare access, US specific, affects detection"
+    NoDocbcCost: "healthcare access, US specific, affects detection"
+    CholCheck: "healthcare access, affects detection"
+  diabetes:
+    Education: "socio-economic proxy (spec 6.2.7)"
+    Income: "socio-economic proxy (spec 6.2.7)"
+    AnyHealthcare: "healthcare access, US specific, affects detection"
+    NoDocbcCost: "healthcare access, US specific, affects detection"
+    CholCheck: "healthcare access, affects detection"
+  obesity:
+    Education: "socio-economic proxy (spec 6.2.7)"
+    Income: "socio-economic proxy (spec 6.2.7)"
+    AnyHealthcare: "healthcare access, US specific, affects detection"
+    NoDocbcCost: "healthcare access, US specific, affects detection"
+    CholCheck: "healthcare access, affects detection"
+  stroke:
+    ever_married: "socio-demographic proxy (spec 6.2.7)"
+    work_type: "socio-demographic proxy (spec 6.2.7)"
+    Residence_type: "socio-demographic proxy (spec 6.2.7)"
+    avg_glucose_level: "measurement type (fasting, random, mean) is undefined (spec 6.4)"
+  ckd:
+    bp: "unclear whether systolic or diastolic (spec 6.4)"

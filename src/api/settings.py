@@ -1,0 +1,51 @@
+"""Environment settings. The defaults are the safe production ones."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+EMULATOR_VARIABLES = ("FIREBASE_AUTH_EMULATOR_HOST", "FIRESTORE_EMULATOR_HOST")
+CONSENT_VERSION = "2026-11-v1"
+
+
+class ConfigurationError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_env: str = "production"
+    frontend_origin: str = "http://localhost:5173"
+    project_id: str = "demo-risk-advisor"
+    db_backend: str = "firestore"
+    assess_rate_per_minute: int = 20
+
+    @property
+    def local(self) -> bool:
+        return self.app_env == "local"
+
+
+def load_settings() -> Settings:
+    settings = Settings(
+        app_env=os.getenv("APP_ENV") or "production",
+        frontend_origin=os.getenv("FRONTEND_ORIGIN") or "http://localhost:5173",
+        project_id=os.getenv("FIREBASE_PROJECT_ID") or "demo-risk-advisor",
+        db_backend=os.getenv("DB_BACKEND") or "firestore",
+        assess_rate_per_minute=int(os.getenv("ASSESS_RATE_PER_MINUTE") or 20),
+    )
+    validate(settings)
+    return settings
+
+
+def validate(settings: Settings) -> None:
+    """The auth emulator accepts unsigned tokens, so it must never run outside local mode."""
+    if settings.local:
+        return
+    present = [v for v in EMULATOR_VARIABLES if os.getenv(v)]
+    if present:
+        raise ConfigurationError(f"{present} may only be set when APP_ENV=local")
+    if settings.db_backend == "memory":
+        raise ConfigurationError("DB_BACKEND=memory is only allowed when APP_ENV=local")
+    if "*" in settings.frontend_origin or not settings.frontend_origin.startswith("https://"):
+        raise ConfigurationError("FRONTEND_ORIGIN must be one https origin outside local mode")

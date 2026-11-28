@@ -1,0 +1,62 @@
+seed: 42
+split:
+  train: 0.8
+  test: 0.2
+  stratify_on: [label, sex]   # sex only where the dataset has it
+cv:
+  folds: 5
+  repeats_low_confidence: 5
+roles:
+  train_test_min_positives: 1000
+  moderate_min_positives: 200
+form:
+  max_missing: 0.40           # features above this training missing rate are dropped
+  required_max_missing: 0.10
+  indicator_missing: 0.05     # LR missing-indicator threshold
+  differential_missing: 0.10  # |P(missing|y=1) - P(missing|y=0)| above this is a label proxy
+  max_fields: 27             # spec says "about 25"; see docs/DECISIONS.md
+  bootstrap_resamples: 200
+  min_auroc_gain: 0.0005      # practical floor on top of the paired bootstrap interval
+  min_brier_gain: 0.00005
+lr:
+  C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+  class_weight: [null, balanced]
+  l1_ratio: [0.0, 0.5]        # 0.0 = L2 (lbfgs), 0.5 = elastic net (saga)
+  elastic_C_grid: [0.01, 0.1, 1.0]
+  max_iter: 2000
+lightgbm:
+  trials: 40
+  early_stopping_rounds: 50
+  inner_holdout: 0.15
+  n_estimators_max: 1500
+  space:
+    num_leaves: [4, 31]
+    max_depth: [3, 8]
+    learning_rate: [0.01, 0.1]
+    min_child_samples: [20, 200]
+    subsample: [0.6, 1.0]
+    colsample_bytree: [0.6, 1.0]
+    reg_alpha: [0.0, 10.0]
+    reg_lambda: [0.0, 10.0]
+  moderate_caps:
+    num_leaves: 8
+    learning_rate: 0.03
+blend:
+  step: 0.05
+calibration:
+  platt_below_positives: 1000
+bands:
+  medium_min_sensitivity: 0.85
+  medium_ceiling: 0.50
+  high_min_ppv: 0.50
+  high_fallback: 0.50
+  conflict_ppv_multiplier: 1.5
+  conflict_ppv_cap: 0.90
+  min_flagged_for_ppv: 20
+evaluation:
+  bootstrap_resamples: 1000
+  ece_bins: 10
+  leak_auroc: 0.95
+  limited_auroc: 0.60
+  min_subgroup_n: 50
+  min_subgroup_positives: 10

@@ -1,0 +1,19 @@
+[project]
+name = "risk-advisor"
+version = "0.1.0"
+requires-python = "==3.11.*"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["emulator: needs the Firebase Emulator Suite (run via scripts/test_emulator.sh)"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["web", "data", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008"]

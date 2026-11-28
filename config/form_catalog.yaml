@@ -1,0 +1,153 @@
+# Wording, units and limits for every possible form field. scripts/derive_form.py selects the
+# fields that the data supports (plus those the safety rules need) and writes form_fields.yaml.
+acute_symptoms:
+  - {id: sudden_weakness, label: "Sudden weakness or numbness of the face, arm or leg"}
+  - {id: sudden_speech_vision, label: "Sudden trouble speaking or seeing"}
+  - {id: sudden_headache, label: "Sudden severe headache"}
+  - {id: chest_pain, label: "Chest pain"}
+  - {id: severe_breathlessness, label: "Severe breathlessness"}
+  - {id: fainting, label: "Fainting"}
+
+sections:
+  - {id: basics, title: "About you"}
+  - {id: history, title: "Your health history"}
+  - {id: body, title: "Body measurements"}
+  - {id: lifestyle, title: "Daily habits"}
+  - {id: wellbeing, title: "How you have been feeling"}
+  - {id: vitals, title: "Blood pressure"}
+  - {id: labs, title: "Test results, if you have them"}
+
+# feature -> form fields that supply it (default: a field with the same name)
+feature_inputs:
+  bmi: [height_cm, weight_kg]
+  ever_smoked: [smoking_status]
+  known_high_bp: [diagnosed_conditions]
+  known_diabetes: [diagnosed_conditions]
+  previous_stroke: [diagnosed_conditions]
+  random_glucose: [glucose, glucose_type]
+
+# Fields the safety rules and the known-condition policy need regardless of model value.
+safety_fields:
+  [age, sex, diagnosed_conditions, treated_conditions, height_cm, weight_kg, waist_cm, sbp, dbp,
+   glucose, glucose_type, hba1c, creatinine, egfr, urine_protein]
+
+fields:
+  age: {short: "age", section: basics, type: number, label: "Age", unit: years, min: 18, max: 110, integer: true,
+        help: "Your age in completed years. This tool is for adults only.", unknown_allowed: false}
+  sex: {short: "sex", section: basics, type: select, label: "Sex", unknown_allowed: false,
+        help: "Used because some health ranges differ between men and women.",
+        options: [{value: female, label: Female}, {value: male, label: Male}]}
+  diagnosed_conditions:
+    short: "conditions a doctor has mentioned"
+    section: history
+    type: multiselect
+    label: "Has a doctor already told you that you have any of these?"
+    help: "Tick all that apply, or choose 'None of these'."
+    unknown_allowed: true
+    options:
+      - {value: hypertension, label: "High blood pressure"}
+      - {value: diabetes, label: "Diabetes"}
+      - {value: stroke, label: "A stroke or mini-stroke"}
+      - {value: obesity, label: "Obesity"}
+      - {value: ckd, label: "Long-term kidney disease"}
+  treated_conditions:
+    short: "current treatment"
+    section: history
+    type: multiselect
+    label: "Are you on treatment for any of them?"
+    help: "Medicines or a doctor's treatment plan."
+    unknown_allowed: true
+    options:
+      - {value: hypertension, label: "High blood pressure"}
+      - {value: diabetes, label: "Diabetes"}
+      - {value: stroke, label: "Stroke"}
+      - {value: obesity, label: "Obesity"}
+      - {value: ckd, label: "Kidney disease"}
+  known_heart_disease: {short: "heart disease history", section: history, type: boolean, unknown_allowed: true,
+        label: "Has a doctor ever told you that you have heart disease or had a heart attack?",
+        help: "Includes angina, heart attack or coronary artery disease."}
+  known_high_cholesterol: {short: "cholesterol history", section: history, type: boolean, unknown_allowed: true,
+        label: "Has a doctor ever told you that your cholesterol is high?",
+        help: "Answer 'I don't know' if you have never been tested."}
+  known_anemia: {short: "anaemia history", section: history, type: boolean, unknown_allowed: true,
+        label: "Have you been told you are anaemic (low blood count)?",
+        help: "Anaemia is usually found on a blood test."}
+  height_cm: {short: "height", section: body, type: number, label: "Height", unit: cm, quantity: height,
+        units: [cm, in], min: 100, max: 230, unknown_allowed: true,
+        help: "Without shoes."}
+  weight_kg: {short: "weight", section: body, type: number, label: "Weight", unit: kg, quantity: weight,
+        units: [kg, lb], min: 25, max: 300, unknown_allowed: true,
+        help: "In light clothing."}
+  waist_cm: {short: "waist size", section: body, type: number, label: "Waist size", unit: cm, quantity: waist,
+        units: [cm, in], min: 40, max: 200, unknown_allowed: true,
+        help: "Measure around the tummy, midway between the lowest rib and the hip bone."}
+  smoking_status: {short: "smoking", section: lifestyle, type: select, label: "Do you smoke tobacco?",
+        unknown_allowed: true, help: "'Used to' means you smoked in the past but have stopped.",
+        options: [{value: never, label: "Never smoked"}, {value: former, label: "Used to smoke"},
+                  {value: current, label: "Smoke now"}]}
+  heavy_alcohol: {short: "alcohol use", section: lifestyle, type: boolean, unknown_allowed: true,
+        label: "Do you drink heavily?",
+        help: "More than 14 drinks a week for men, or more than 7 a week for women."}
+  physically_active: {short: "physical activity", section: lifestyle, type: boolean, unknown_allowed: true,
+        label: "In the past 30 days, did you exercise or do physical activity outside your job?",
+        help: "For example brisk walking, cycling, sport or yoga."}
+  eats_fruit_daily: {short: "fruit eating", section: lifestyle, type: boolean, unknown_allowed: true,
+        label: "Do you eat fruit at least once a day?", help: "Whole fruit or 100 percent juice."}
+  eats_vegetables_daily: {short: "vegetable eating", section: lifestyle, type: boolean, unknown_allowed: true,
+        label: "Do you eat vegetables at least once a day?", help: "Cooked or raw."}
+  general_health: {short: "self-rated health", section: wellbeing, type: select, label: "In general, your health is",
+        unknown_allowed: true, help: "Your own view.",
+        options: [{value: 1, label: Excellent}, {value: 2, label: "Very good"},
+                  {value: 3, label: Good}, {value: 4, label: Fair}, {value: 5, label: Poor}]}
+  physical_unhealthy_days: {short: "days of poor physical health", section: wellbeing, type: number, unit: days, min: 0, max: 30,
+        integer: true, unknown_allowed: true,
+        label: "Days in the past 30 when your physical health was not good",
+        help: "Illness or injury. Enter 0 if none."}
+  mental_unhealthy_days: {short: "days of poor mental health", section: wellbeing, type: number, unit: days, min: 0, max: 30,
+        integer: true, unknown_allowed: true,
+        label: "Days in the past 30 when your mental health was not good",
+        help: "Stress, low mood or worry. Enter 0 if none."}
+  difficulty_walking: {short: "walking difficulty", section: wellbeing, type: boolean, unknown_allowed: true,
+        label: "Do you have serious difficulty walking or climbing stairs?", help: ""}
+  poor_appetite: {short: "appetite", section: wellbeing, type: boolean, unknown_allowed: true,
+        label: "Has your appetite been poor recently?", help: "Eating much less than usual."}
+  pedal_edema: {short: "ankle swelling", section: wellbeing, type: boolean, unknown_allowed: true,
+        label: "Do your feet or ankles swell?", help: "Swelling that leaves a dent when pressed."}
+  sbp: {short: "upper blood pressure number", section: vitals, type: number, label: "Upper blood pressure number (systolic)",
+        unit: mmHg, min: 60, max: 280, integer: true, unknown_allowed: true,
+        help: "The first number, for example the 120 in 120/80."}
+  dbp: {short: "lower blood pressure number", section: vitals, type: number, label: "Lower blood pressure number (diastolic)",
+        unit: mmHg, min: 30, max: 180, integer: true, unknown_allowed: true,
+        help: "The second number, for example the 80 in 120/80."}
+  glucose: {short: "blood sugar", section: labs, type: number, label: "Blood sugar (glucose)", unit: mg/dL,
+        quantity: glucose, units: [mg/dL, mmol/L], min: 20, max: 1000, unknown_allowed: true,
+        help: "From a recent blood test or meter."}
+  glucose_type: {short: "timing of the sugar test", section: labs, type: select, label: "When was that sugar test taken?",
+        unknown_allowed: true,
+        help: "Fasting means nothing to eat or drink except water for at least 8 hours.",
+        options: [{value: fasting, label: Fasting}, {value: random, label: "Any other time"}]}
+  hba1c: {short: "HbA1c", section: labs, type: number, label: "HbA1c", unit: percent, min: 3, max: 20,
+        unknown_allowed: true, help: "A blood test showing average sugar over about 3 months."}
+  creatinine: {short: "serum creatinine", section: labs, type: number, label: "Serum creatinine", unit: mg/dL,
+        quantity: creatinine, units: [mg/dL, umol/L], min: 0.1, max: 30, unknown_allowed: true,
+        help: "A kidney blood test."}
+  egfr: {short: "eGFR", section: labs, type: number, label: "eGFR", unit: "mL/min/1.73m2", min: 1, max: 200,
+        unknown_allowed: true,
+        help: "Kidney filtering rate, if printed on your report. Leave blank to have it calculated from creatinine."}
+  urine_protein: {short: "urine protein", section: labs, type: select, label: "Urine protein (albumin) on a dipstick",
+        unknown_allowed: true, help: "From a urine test report.",
+        options: [{value: negative, label: Negative}, {value: trace, label: Trace},
+                  {value: "1+", label: "1+"}, {value: "2+", label: "2+"},
+                  {value: "3+", label: "3+ or more"}]}
+  hemoglobin: {short: "haemoglobin", section: labs, type: number, label: "Haemoglobin", unit: g/dL, min: 3, max: 22,
+        unknown_allowed: true, help: "From a blood count."}
+  packed_cell_volume: {short: "packed cell volume", section: labs, type: number, label: "Packed cell volume", unit: percent,
+        min: 9, max: 70, unknown_allowed: true, help: "From a blood count."}
+  white_cell_count: {short: "white cell count", section: labs, type: number, label: "White cell count", unit: cells/cumm,
+        min: 1000, max: 60000, unknown_allowed: true, help: "From a blood count."}
+  red_cell_count: {short: "red cell count", section: labs, type: number, label: "Red cell count", unit: million/cumm,
+        min: 1, max: 9, unknown_allowed: true, help: "From a blood count."}
+  sodium: {short: "sodium", section: labs, type: number, label: "Sodium", unit: mEq/L, min: 100, max: 180,
+        unknown_allowed: true, help: "From a blood test."}
+  potassium: {short: "potassium", section: labs, type: number, label: "Potassium", unit: mEq/L, min: 1.5, max: 10,
+        unknown_allowed: true, help: "From a blood test."}

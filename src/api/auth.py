@@ -1,0 +1,76 @@
+"""Firebase ID token verification. The uid from the verified token is the only identity."""
+
+from __future__ import annotations
+
+import logging
+import os
+from dataclasses import dataclass
+from typing import Protocol
+
+import firebase_admin
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from firebase_admin import auth, credentials
+from google.auth.credentials import AnonymousCredentials
+
+log = logging.getLogger("risk_advisor.auth")
+bearer = HTTPBearer(auto_error=False)
+
+
+@dataclass(frozen=True)
+class User:
+    uid: str
+    email_verified: bool
+
+
+class AuthService(Protocol):
+    def verify(self, token: str) -> User: ...
+
+    def delete_account(self, uid: str) -> None: ...
+
+
+class _EmulatorCredential(credentials.Base):
+    def get_credential(self):
+        return AnonymousCredentials()
+
+
+def firebase_app(project_id: str) -> firebase_admin.App:
+    name = f"risk-advisor-{project_id}"
+    try:
+        return firebase_admin.get_app(name)
+    except ValueError:
+        pass
+    emulator = os.getenv("FIREBASE_AUTH_EMULATOR_HOST") or os.getenv("FIRESTORE_EMULATOR_HOST")
+    # Real projects use GOOGLE_APPLICATION_CREDENTIALS or the platform's default credentials.
+    credential = _EmulatorCredential() if emulator else credentials.ApplicationDefault()
+    return firebase_admin.initialize_app(credential, {"projectId": project_id}, name=name)
+
+
+class FirebaseAuthService:
+    def __init__(self, app: firebase_admin.App):
+        self.app = app
+
+    def verify(self, token: str) -> User:
+        claims = auth.verify_id_token(token, app=self.app, check_revoked=True)
+        return User(claims["uid"], bool(claims.get("email_verified", False)))
+
+    def delete_account(self, uid: str) -> None:
+        try:
+            auth.delete_user(uid, app=self.app)
+        except auth.UserNotFoundError:
+            pass
+
+
+def current_user(
+    request: Request, header: HTTPAuthorizationCredentials | None = Depends(bearer)
+) -> User:
+    unauthorised = HTTPException(
+        401, "A valid sign-in is required.", headers={"WWW-Authenticate": "Bearer"}
+    )
+    if header is None or not header.credentials:
+        raise unauthorised
+    try:
+        return request.app.state.auth.verify(header.credentials)
+    except Exception as error:
+        log.info("token rejected: %s", type(error).__name__)
+        raise unauthorised from None

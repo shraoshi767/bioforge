@@ -1,0 +1,68 @@
+{
+  "version": "20261128-154448",
+  "git_commit": "uncommitted",
+  "seed": 42,
+  "lightgbm_trials": 40,
+  "library_versions": {
+    "numpy": "2.2.6",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "shap": "0.51.0",
+    "joblib": "1.6.0"
+  },
+  "dataset_hashes": {
+    "hypertension": "a971809d0786d2d7d7f6070f83dfe8af9d860ea33a79e0e2701c8a49f78f9861",
+    "diabetes": "a971809d0786d2d7d7f6070f83dfe8af9d860ea33a79e0e2701c8a49f78f9861",
+    "stroke": "644d473b05d2797006bd94865e4f8bb057f0c721617911613c82c8fcfc707420",
+    "obesity": "a971809d0786d2d7d7f6070f83dfe8af9d860ea33a79e0e2701c8a49f78f9861",
+    "ckd": "0f3360c0e9239d3d211bfbbdedbe818e4569e6d7399e7398c9b464f6e8feeebe"
+  },
+  "flags": {
+    "hypertension": {
+      "prototype_only": false,
+      "population_caveat": true,
+      "prevalence_caveat": false,
+      "moderate_confidence": false,
+      "low_confidence": false,
+      "limited_model": false,
+      "suspected_leak": false
+    },
+    "diabetes": {
+      "prototype_only": false,
+      "population_caveat": true,
+      "prevalence_caveat": false,
+      "moderate_confidence": false,
+      "low_confidence": false,
+      "limited_model": false,
+      "suspected_leak": false
+    },
+    "stroke": {
+      "prototype_only": true,
+      "population_caveat": true,
+      "prevalence_caveat": false,
+      "moderate_confidence": true,
+      "low_confidence": false,
+      "limited_model": false,
+      "suspected_leak": false
+    },
+    "obesity": {
+      "prototype_only": true,
+      "population_caveat": true,
+      "prevalence_caveat": true,
+      "moderate_confidence": false,
+      "low_confidence": false,
+      "limited_model": false,
+      "suspected_leak": false
+    },
+    "ckd": {
+      "prototype_only": true,
+      "population_caveat": false,
+      "prevalence_caveat": true,
+      "moderate_confidence": true,
+      "low_confidence": false,
+      "limited_model": false,
+      "suspected_leak": true
+    }
+  }
+}

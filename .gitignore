@@ -1,0 +1,31 @@
+# secrets
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+
+# patient / raw data (never commit)
+data/raw/**
+data/interim/**
+data/processed/**/*.parquet
+!data/**/.gitkeep
+
+# build output
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+web/dist/
+web/*.tsbuildinfo
+firebase/*-debug.log
+*-debug.log
+firebase-debug.log
+.firebase/
+.DS_Store
+# sample rows copied from the datasets: never commit
+artifacts/**/shap_background.parquet
+reports/**/*.log

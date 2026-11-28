@@ -1,0 +1,270 @@
+# Every clinical constant used by the app lives here.
+# ALL entries are placeholders until a qualified reviewer checks the threshold AND the citation
+# against the source, then sets `verified: true` on that entry. See README "Verifying guidelines".
+version: "2026.11-unverified"
+
+sources:
+  htn: &htn
+    guideline: "Indian Guidelines on Hypertension-IV (2019)"
+    citation: "Shah SN et al. Indian guidelines on hypertension-IV (2019). J Hum Hypertens 2020;34:745-758. doi:10.1038/s41371-020-0349-x. Section: to be verified."
+    verified: false
+  dm: &dm
+    guideline: "RSSDI Clinical Practice Recommendations 2022"
+    citation: "RSSDI Clinical Practice Recommendations for the Management of Type 2 Diabetes Mellitus 2022. Int J Diabetes Dev Ctries 2022;42(Suppl 1). doi:10.1007/s13410-022-01129-5. Section: to be verified."
+    verified: false
+  obesity: &obesity
+    guideline: "Asian Indian obesity consensus (2009)"
+    citation: "Misra A et al. Consensus statement for diagnosis of obesity, abdominal obesity and the metabolic syndrome for Asian Indians and recommendations for physical activity, medical and surgical management. J Assoc Physicians India 2009;57:163-170. Section: to be verified."
+    verified: false
+  ckd: &ckd
+    guideline: "ICMR Standard Treatment Workflow: Chronic Kidney Disease"
+    citation: "ICMR, Department of Health Research, MoHFW. Standard Treatment Workflow for the management of Chronic Kidney Disease. Edition, year and section: to be verified."
+    verified: false
+  ncd: &ncd
+    guideline: "NP-NCD Operational Guidelines (2023-2030)"
+    citation: "MoHFW, Government of India. Operational Guidelines, National Programme for Prevention and Control of Non-Communicable Diseases (2023-2030). Section: to be verified."
+    verified: false
+  erss: &erss
+    guideline: "Emergency Response Support System (112)"
+    citation: "Ministry of Home Affairs, Government of India. Emergency Response Support System, national emergency number 112 (https://112.gov.in/about). Ambulance number 108 varies by state: to be verified."
+    verified: false
+
+levels:
+  emergency: {rank: 3, text: "Seek emergency care now"}
+  prompt: {rank: 2, text: "See a doctor within about a week"}
+  soon: {rank: 1, text: "Book a routine visit within about a month"}
+  routine: {rank: 0, text: "No urgent need"}
+
+routine_advice: "Keep up healthy habits and go for periodic check-ups."
+
+emergency:
+  <<: *erss
+  message: "Seek emergency care now. Call 112, the national emergency number, or 108 for an ambulance in most states. Do not wait for this tool."
+  numbers:
+    - {number: "112", label: "National emergency number"}
+    - {number: "108", label: "Ambulance (most states)"}
+  reason: "A sudden symptom was reported that needs emergency assessment."
+
+bands:
+  high: {level: prompt, id: BAND-HIGH, reason: "Your profile shows a higher estimated risk of {disease}, based on patterns in the data."}
+  medium: {level: soon, id: BAND-MEDIUM, reason: "Your profile shows a moderate estimated risk of {disease}, based on patterns in the data."}
+  low: {level: routine, id: BAND-LOW, reason: ""}
+  several_medium:
+    <<: *ncd
+    id: BAND-MULTI
+    count: 2
+    level: prompt
+    reason: "Several conditions show a moderate estimated risk at the same time."
+
+checks:
+  bp_confirmation:
+    <<: *htn
+    name: "Blood pressure confirmation"
+    reason: "A repeat blood pressure measurement by a health worker confirms the true level."
+    disease: hypertension
+  glucose_test:
+    <<: *dm
+    name: "Fasting glucose or HbA1c test"
+    reason: "A blood sugar test shows whether sugar levels are raised."
+    disease: diabetes
+  kidney_function:
+    <<: *ckd
+    name: "Kidney tests: serum creatinine, eGFR and urine albumin-to-creatinine ratio"
+    reason: "Blood and urine tests show how well the kidneys are filtering."
+    disease: ckd
+  bmi_waist:
+    <<: *obesity
+    name: "BMI and waist measurement"
+    reason: "Height, weight and waist size show whether body weight is in a healthy range."
+    disease: obesity
+  stroke_review:
+    <<: *ncd
+    name: "Blood pressure and stroke risk-factor review"
+    reason: "A doctor can review blood pressure and other factors linked to stroke."
+    disease: stroke
+
+# Suggested when a disease's band is medium or high.
+band_checks:
+  hypertension: [bp_confirmation]
+  diabetes: [glucose_test]
+  stroke: [stroke_review]
+  obesity: [bmi_waist]
+  ckd: [kidney_function]
+
+# Abnormal-value rules. They work even when no model is available.
+# Variables: age sex sbp dbp glucose fasting_glucose random_glucose hba1c egfr
+# urine_protein_level (0 negative, 1 trace, 2 one plus, 3 two plus, 4 three plus) bmi waist_cm
+rules:
+  - <<: *htn
+    id: HTN-CRIT-001
+    condition: "sbp >= 180 or dbp >= 120"
+    level: emergency
+    advice: "The entered blood pressure is in a critical range."
+    suggested_check: bp_confirmation
+    disease: hypertension
+  - <<: *htn
+    id: HTN-ABN-001
+    condition: "sbp >= 140 or dbp >= 90"
+    level: prompt
+    advice: "Your entered blood pressure is in a range that needs a doctor's confirmation."
+    suggested_check: bp_confirmation
+    disease: hypertension
+  - <<: *htn
+    id: HTN-BORD-001
+    condition: "(sbp >= 130 and sbp < 140) or (dbp >= 85 and dbp < 90)"
+    level: soon
+    advice: "Your entered blood pressure is slightly above the usual range."
+    suggested_check: bp_confirmation
+    disease: hypertension
+  - <<: *dm
+    id: DM-CRIT-001
+    condition: "glucose >= 300"
+    level: emergency
+    advice: "The entered blood sugar is critically high."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-CRIT-002
+    condition: "glucose < 54"
+    level: emergency
+    advice: "The entered blood sugar is critically low."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-LOW-001
+    condition: "glucose >= 54 and glucose < 70"
+    level: prompt
+    advice: "The entered blood sugar is below the usual range."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-ABN-001
+    condition: "fasting_glucose >= 126"
+    level: prompt
+    advice: "Your entered fasting blood sugar is in a range that needs a doctor's confirmation."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-ABN-002
+    condition: "random_glucose >= 200"
+    level: prompt
+    advice: "Your entered blood sugar is in a range that needs a doctor's confirmation."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-ABN-003
+    condition: "hba1c >= 6.5"
+    level: prompt
+    advice: "Your entered HbA1c is in a range that needs a doctor's confirmation."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-BORD-001
+    condition: "fasting_glucose >= 100 and fasting_glucose < 126"
+    level: soon
+    advice: "Your entered fasting blood sugar is slightly above the usual range."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-BORD-002
+    condition: "random_glucose >= 140 and random_glucose < 200"
+    level: soon
+    advice: "Your entered blood sugar is slightly above the usual range."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *dm
+    id: DM-BORD-003
+    condition: "hba1c >= 5.7 and hba1c < 6.5"
+    level: soon
+    advice: "Your entered HbA1c is slightly above the usual range."
+    suggested_check: glucose_test
+    disease: diabetes
+  - <<: *ckd
+    id: CKD-ABN-001
+    condition: "egfr < 60"
+    level: prompt
+    advice: "The kidney filtering rate (eGFR) from your values is below the usual range."
+    suggested_check: kidney_function
+    disease: ckd
+  - <<: *ckd
+    id: CKD-ABN-002
+    condition: "urine_protein_level >= 2"
+    level: prompt
+    advice: "The entered urine test shows protein, which a doctor should check."
+    suggested_check: kidney_function
+    disease: ckd
+  - <<: *ckd
+    id: CKD-BORD-001
+    condition: "urine_protein_level == 1"
+    level: soon
+    advice: "The entered urine test shows a trace of protein."
+    suggested_check: kidney_function
+    disease: ckd
+  - <<: *obesity
+    id: OB-ABN-001
+    condition: "bmi >= 25"
+    level: soon
+    advice: "Your body mass index is in the obesity range used for Asian Indians."
+    suggested_check: bmi_waist
+    disease: obesity
+  - <<: *obesity
+    id: OB-BORD-001
+    condition: "bmi >= 23 and bmi < 25"
+    level: soon
+    advice: "Your body mass index is in the overweight range used for Asian Indians."
+    suggested_check: bmi_waist
+    disease: obesity
+  - <<: *obesity
+    id: OB-WAIST-001
+    condition: "(sex == 'male' and waist_cm >= 90) or (sex == 'female' and waist_cm >= 80)"
+    level: soon
+    advice: "Your waist size is above the range used for Asian Indians."
+    suggested_check: bmi_waist
+    disease: obesity
+
+# Interaction rules. Extra variables: band_<disease> ('low', 'medium', 'high') and
+# known_<disease> (True when the person reports already being told about it).
+interactions:
+  - <<: *ckd
+    id: INT-KID-001
+    condition: "band_diabetes in ['medium', 'high'] or band_hypertension in ['medium', 'high']"
+    level: soon
+    advice: "A raised estimated risk of diabetes or high blood pressure makes a kidney check more important."
+    suggested_check: kidney_function
+    disease: ckd
+  - <<: *ckd
+    id: INT-KID-002
+    condition: "known_diabetes == True or known_hypertension == True"
+    level: soon
+    advice: "People under care for diabetes or high blood pressure need regular kidney checks."
+    suggested_check: kidney_function
+    disease: ckd
+
+under_care_message: "You reported already being under care for this. Please follow your doctor's plan."
+told_untreated_message: "You reported that a doctor has already told you about this. Please see a doctor to plan your care."
+insufficient_message: "Not enough information to estimate this risk."
+unavailable_message: "The risk estimate is not available right now. Advice from your entered values still applies."
+
+report:
+  disclaimer: "This tool estimates risk and suggests when to see a doctor. It is not a diagnosis and does not replace a doctor. Please discuss these results with a qualified healthcare professional."
+  banned_phrases:
+    - "you have"
+    - "you've got"
+    - "you are diabetic"
+    - "you are hypertensive"
+    - "you are obese"
+    - "you are suffering"
+    - "diagnosed"
+    - "we diagnose"
+    - "you will develop"
+    - "you will get"
+    - "you will have"
+    - "cure"
+    - "cured"
+    - "guarantee"
+    - "definitely"
+  # A term below may appear in a report only if it already appears in the report data.
+  restricted_terms:
+    tests: [hba1c, glucose test, fasting glucose, creatinine, egfr, urine, ecg, ekg, echocardiogram, lipid, cholesterol test, mri, ct scan, ultrasound, x-ray, biopsy, thyroid, blood count, angiogram, lipid profile]
+    guidelines: [icmr, rssdi, np-ncd, kdigo, kdoqi, "world health organization", ada, aha, acc, jnc, uspstf, guideline, guidelines, consensus]
+    medicines: [medicine, medicines, medication, medications, drug, drugs, tablet, tablets, insulin, metformin, amlodipine, statin, statins, aspirin, dose, dosage, supplement, supplements]

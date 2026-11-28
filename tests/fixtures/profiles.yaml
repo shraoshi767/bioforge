@@ -1,0 +1,183 @@
+# SYNTHETIC TEST PROFILES. Invented for automated tests only. Never used for training.
+healthy: &healthy
+  acute_symptoms: []
+  inputs:
+    age: 29
+    sex: female
+    diagnosed_conditions: []
+    treated_conditions: []
+    known_heart_disease: false
+    known_high_cholesterol: false
+    known_anemia: false
+    height_cm: 164
+    weight_kg: 56
+    waist_cm: 72
+    smoking_status: never
+    heavy_alcohol: false
+    physically_active: true
+    eats_fruit_daily: true
+    general_health: 1
+    physical_unhealthy_days: 0
+    difficulty_walking: false
+    poor_appetite: false
+    pedal_edema: false
+    sbp: 112
+    dbp: 72
+    glucose: 88
+    glucose_type: fasting
+    hba1c: 5.1
+    creatinine: 0.7
+    urine_protein: negative
+
+high_blood_pressure:
+  acute_symptoms: []
+  inputs:
+    age: 54
+    sex: male
+    diagnosed_conditions: []
+    known_heart_disease: false
+    height_cm: 170
+    weight_kg: 78
+    smoking_status: former
+    heavy_alcohol: false
+    physically_active: false
+    eats_fruit_daily: false
+    general_health: 3
+    physical_unhealthy_days: 3
+    difficulty_walking: false
+    poor_appetite: false
+    pedal_edema: false
+    sbp: 158
+    dbp: 96
+
+high_glucose:
+  acute_symptoms: []
+  inputs:
+    age: 47
+    sex: female
+    diagnosed_conditions: []
+    known_heart_disease: false
+    height_cm: 158
+    weight_kg: 68
+    smoking_status: never
+    heavy_alcohol: false
+    physically_active: false
+    eats_fruit_daily: true
+    general_health: 3
+    physical_unhealthy_days: 2
+    difficulty_walking: false
+    poor_appetite: false
+    pedal_edema: false
+    glucose: 182
+    glucose_type: fasting
+    hba1c: 8.1
+
+obese:
+  acute_symptoms: []
+  inputs:
+    age: 39
+    sex: male
+    diagnosed_conditions: []
+    known_heart_disease: false
+    height_cm: 172
+    weight_kg: 104
+    waist_cm: 112
+    smoking_status: current
+    heavy_alcohol: true
+    physically_active: false
+    eats_fruit_daily: false
+    general_health: 4
+    physical_unhealthy_days: 8
+    difficulty_walking: false
+    poor_appetite: false
+    pedal_edema: false
+
+kidney_risk:
+  acute_symptoms: []
+  inputs:
+    age: 63
+    sex: male
+    diagnosed_conditions: []
+    known_heart_disease: false
+    known_anemia: true
+    height_cm: 168
+    weight_kg: 64
+    smoking_status: never
+    heavy_alcohol: false
+    physically_active: false
+    eats_fruit_daily: false
+    general_health: 4
+    physical_unhealthy_days: 12
+    difficulty_walking: true
+    poor_appetite: true
+    pedal_edema: true
+    creatinine: 2.4
+    urine_protein: "2+"
+    glucose: 150
+    glucose_type: random
+
+mixed:
+  acute_symptoms: []
+  inputs:
+    age: 68
+    sex: female
+    diagnosed_conditions: []
+    known_heart_disease: true
+    known_high_cholesterol: true
+    height_cm: 155
+    weight_kg: 74
+    smoking_status: former
+    heavy_alcohol: false
+    physically_active: false
+    eats_fruit_daily: true
+    general_health: 4
+    physical_unhealthy_days: 10
+    difficulty_walking: true
+    poor_appetite: false
+    pedal_edema: false
+    sbp: 136
+    dbp: 84
+    glucose: 6.4
+    glucose_type: fasting
+  units:
+    glucose: mmol/L
+
+treated:
+  acute_symptoms: []
+  inputs:
+    age: 58
+    sex: male
+    diagnosed_conditions: [hypertension, diabetes]
+    treated_conditions: [hypertension, diabetes]
+    known_heart_disease: false
+    height_cm: 175
+    weight_kg: 82
+    smoking_status: never
+    heavy_alcohol: false
+    physically_active: true
+    eats_fruit_daily: true
+    general_health: 3
+    physical_unhealthy_days: 1
+    difficulty_walking: false
+    poor_appetite: false
+    pedal_edema: false
+
+missing_fields:
+  acute_symptoms: []
+  inputs:
+    age: 45
+    sex: female
+
+out_of_range:
+  acute_symptoms: []
+  inputs:
+    age: 45
+    sex: female
+    sbp: 900
+    weight_kg: -4
+
+acute_symptoms:
+  acute_symptoms: [chest_pain, fainting]
+  inputs:
+    age: 61
+    sex: male

@@ -1,0 +1,120 @@
+import type { Ref } from 'react'
+import type { Assessment, DiseaseResult } from '../types'
+import EmergencyPanel from './EmergencyPanel'
+import Markdown from './Markdown'
+
+const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
+const STATUS = {
+  ok: '',
+  insufficient_data: 'Not enough information',
+  model_unavailable: 'Estimate not available',
+  under_care: 'Already reported',
+}
+const NOT_SAVED: Record<string, string> = {
+  not_requested: 'This check was not saved, as you chose.',
+  email_not_verified: 'This check was not saved because your email is not verified yet.',
+  consent_required: 'This check was not saved.',
+  storage_error: 'This check could not be saved.',
+}
+
+function Card({ result }: { result: DiseaseResult }) {
+  const badges: string[] = []
+  if (result.status === 'ok') {
+    if (result.prototype_only) badges.push('prototype-grade')
+    if (result.population_caveat) badges.push('non-Indian data')
+    if (result.flags.prevalence_caveat) badges.push('relative bands only')
+    if (result.flags.moderate_confidence || result.flags.low_confidence) {
+      badges.push('limited data')
+    }
+    if (result.flags.limited_model) badges.push('limited model')
+  }
+  if (result.status === 'insufficient_data') badges.push('not enough information')
+  if (result.unverified_guideline) badges.push('unverified guideline')
+  return (
+    <article className="card disease">
+      <h3>{result.name}</h3>
+      {result.status === 'ok' && result.band ? (
+        <p>
+          <span className={`chip band-${result.band}`}>{BAND[result.band]} estimated risk</span>
+        </p>
+      ) : (
+        <p><span className="chip">{STATUS[result.status]}</span></p>
+      )}
+      {result.message && <p>{result.message}</p>}
+      {result.factors.length > 0 && (
+        <>
+          <p>Factors that contributed to this estimate:</p>
+          <ul className="factors">
+            {result.factors.map((f) => (
+              <li key={f.label}>
+                <span aria-hidden="true">{f.direction === 'raises' ? '▲' : '▼'}</span> {f.label}
+                <em> ({f.direction === 'raises' ? 'raises' : 'lowers'} it)</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {badges.length > 0 && (
+        <p className="badges">{badges.map((b) => <span className="badge" key={b}>{b}</span>)}</p>
+      )}
+    </article>
+  )
+}
+
+export default function Result({ assessment: a, headingRef }: {
+  assessment: Assessment
+  headingRef?: Ref<HTMLHeadingElement>
+}) {
+  return (
+    <div>
+      {a.emergency ? (
+        <EmergencyPanel emergency={a.emergency} headingRef={headingRef} />
+      ) : (
+        <section className={`level level-${a.overall_visit_level}`}>
+          <p className="eyebrow">Should I visit a doctor?</p>
+          <h1 ref={headingRef} tabIndex={-1}>{a.overall_visit_text}</h1>
+          <ul>{a.overall_visit_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        </section>
+      )}
+      {a.saved === false && a.not_saved_reason && (
+        <p className="note">{NOT_SAVED[a.not_saved_reason]}</p>
+      )}
+      <p className="disclaimer"><strong>{a.disclaimer}</strong></p>
+      {a.results.length > 0 && (
+        <>
+          <h2>Your five conditions</h2>
+          <div className="grid">{a.results.map((r) => <Card key={r.disease} result={r} />)}</div>
+        </>
+      )}
+      {a.suggested_checks.length > 0 && (
+        <>
+          <h2>Suggested checks</h2>
+          {a.suggested_checks.map((c) => (
+            <article className="card" key={c.id}>
+              <h3>{c.name}</h3>
+              <p>{c.reason}</p>
+              <p><strong>Guideline:</strong> {c.guideline}{' '}
+                {!c.verified && <span className="badge">unverified guideline</span>}</p>
+              <details><summary>Citation</summary><p>{c.citation}</p></details>
+            </article>
+          ))}
+        </>
+      )}
+      <section className="card">
+        <h2>Your report</h2>
+        <p className="help">
+          {a.report.generator === 'gemma'
+            ? 'Wording written by the Gemma language model from the results above, then automatically checked.'
+            : 'Written from a fixed template using the results above.'}
+        </p>
+        <Markdown text={a.report.text} />
+      </section>
+      {a.notes.length > 0 && (
+        <ul className="note">{a.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      )}
+      <p className="help">
+        Model version {a.model_bundle_version} · guideline version {a.guideline_version}
+      </p>
+    </div>
+  )
+}

@@ -1,0 +1,138 @@
+{
+  "disease": "stroke",
+  "columns": [
+    "age",
+    "smoking_status",
+    "known_high_bp",
+    "known_heart_disease"
+  ],
+  "required": [
+    "age",
+    "known_high_bp",
+    "known_heart_disease"
+  ],
+  "optional": [
+    "smoking_status"
+  ],
+  "categorical": [
+    "smoking_status"
+  ],
+  "categories": {
+    "smoking_status": [
+      "current",
+      "former",
+      "never"
+    ]
+  },
+  "transforms": {},
+  "blend": {
+    "method": "weighted",
+    "weight": 0.55,
+    "scores": {
+      "oof_brier_lr": 0.050998134926347534,
+      "oof_brier_lgbm": 0.0509715073253935,
+      "oof_brier_weighted": 0.05090138,
+      "oof_brier_stack": 0.05111832735189397
+    }
+  },
+  "calibrators": {
+    "blend": {
+      "method": "platt",
+      "a": 1.1321053060825446,
+      "b": 0.30143515686629624
+    },
+    "lr_only": {
+      "method": "platt",
+      "a": 1.0554216880745104,
+      "b": 0.1198827041949244
+    },
+    "lgbm_only": {
+      "method": "platt",
+      "a": 1.165193864780232,
+      "b": 0.38509748293931945
+    }
+  },
+  "bands": {
+    "medium": 0.041956170039958905,
+    "high": 0.5,
+    "high_rule": "fallback 0.5 (PPV target never reached)",
+    "oof_sensitivity_at_medium": 0.8535353535353535,
+    "oof_ppv_at_medium": 0.12537091988130564,
+    "oof_sensitivity_at_high": 0.0,
+    "oof_ppv_at_high": null,
+    "oof_share": {
+      "low": 0.6037624926513815,
+      "medium": 0.39623750734861846,
+      "high": 0.0
+    },
+    "notes": [
+      "The PPV target is never reached; the fallback threshold is used.",
+      "The high band holds under 1 percent of people (0.00%)."
+    ]
+  },
+  "lr_params": {
+    "C": 0.1,
+    "class_weight": null,
+    "l1_ratio": 0.5
+  },
+  "lgbm_params": {
+    "n_estimators": 1496,
+    "num_leaves": 8,
+    "max_depth": 4,
+    "learning_rate": 0.011291828760478356,
+    "min_child_samples": 55,
+    "subsample": 0.6913241242587342,
+    "colsample_bytree": 0.7951514310524053,
+    "reg_alpha": 9.688481726305499,
+    "reg_lambda": 3.4427532046735756,
+    "scale_pos_weight": 1.0,
+    "n_jobs": 2
+  },
+  "lr_coefficients": {
+    "age": 1.1526038140829833,
+    "known_high_bp": 0.131587655842643,
+    "known_heart_disease": 0.12381774305325725,
+    "smoking_status=current": 0.001257864173450731,
+    "smoking_status=former": 0.0,
+    "smoking_status=never": -0.02751425207977335,
+    "smoking_status__missing": 0.017793013245242625
+  },
+  "lr_intercept": -3.4041507368415727,
+  "oof_metrics": {
+    "lr": {
+      "auroc": 0.8085111413763099,
+      "auprc": 0.17099845218959572,
+      "brier": 0.050998134926347534
+    },
+    "blend_calibrated": {
+      "auroc": 0.8058913101047931,
+      "auprc": 0.16955431474386695,
+      "brier": 0.050964665050819855
+    },
+    "lgbm": {
+      "auroc": 0.7993464608633148,
+      "auprc": 0.16550764398988543,
+      "brier": 0.0509715073253935
+    },
+    "blend": {
+      "auroc": 0.8058913101047931,
+      "auprc": 0.16955431474386695,
+      "brier": 0.050901380769317175
+    }
+  },
+  "flags": {
+    "prototype_only": true,
+    "population_caveat": true,
+    "prevalence_caveat": false,
+    "moderate_confidence": true,
+    "low_confidence": false,
+    "limited_model": false,
+    "suspected_leak": false
+  },
+  "role": "moderate_confidence",
+  "train_rows": 3402,
+  "train_positives": 198,
+  "train_prevalence": 0.0582010582010582,
+  "dataset_file": "healthcare-dataset-stroke-data.csv",
+  "dataset_sha256": "644d473b05d2797006bd94865e4f8bb057f0c721617911613c82c8fcfc707420"
+}

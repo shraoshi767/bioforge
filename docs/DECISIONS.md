@@ -1,0 +1,59 @@
+# Decisions
+
+Dated 2026-11-28 unless noted. "User" means the project owner's answer; everything else is a
+default chosen during the build and open to change.
+
+## Data
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **User:** CKD uses the UCI Indian dataset (id 336), downloaded for this build | The supplied BD-KDD file shows no relationship between any column and the label |
+| D2 | **User:** hypertension uses BRFSS 2015 `HighBP` | No hypertension dataset was supplied |
+| D3 | **User:** obesity uses BRFSS 2015 BMI (after asking for Indian options, none ready to use) | The supplied obesity file is mostly synthetic |
+| D4 | Three diseases share one file, a **deviation** from "five individual datasets" | Consequence of D2 and D3 |
+| D5 | Obesity label is BMI >= 25 (Asian-Indian cutoff) | Spec 9.1 for derived labels |
+| D6 | Diabetes: prediabetes rows removed | Neither clearly positive nor negative |
+| D7 | Adults only (18+). Stroke: one "Other" sex row removed | The app is for adults; one row cannot be stratified |
+| D8 | UCI rows with doubled commas are repaired by dropping the empty token | Otherwise columns shift; counted in the audit |
+| D9 | Stroke `avg_glucose_level` and CKD `bp` are not model inputs | Measurement type is undefined (spec 6.4) |
+| D10 | Before the split existed, quick cross-validated checks ran on **whole files** to judge data quality and choose sources | Disclosed because it touched rows that later became test rows. No tuning or feature choice used those results |
+
+## Features and form
+
+| # | Decision | Why |
+|---|---|---|
+| F1 | Features whose missing rate differs between classes by more than 10 points are excluded | A blank would reveal the label (UCI CKD laboratory values; stroke BMI) |
+| F2 | Form limit set to 27 ("about 25") | At 25, smoking and heart disease were cut, leaving the stroke model with age and blood pressure only |
+| F3 | Kept features are added back when the reduced set is worse than the full set | Correlated features can each look unnecessary |
+| F4 | Socio-demographic and healthcare-access columns stay out | No gain of 0.01 AUROC (see INPUT_DECISION.md); access columns reflect detection |
+| F5 | `known_hypertension` etc. come from one "already told" question, plus a treatment question | Fewer fields; implements spec 14 |
+| F6 | **Provisional (spec 14):** a reported condition, treated or not, skips that disease's model. The message differs for treated and untreated | A risk estimate for a known condition is not meaningful |
+| F7 | No source dataset records treatment, so no training rows were removed for treatment | Nothing to filter on |
+| F8 | Unknown glucose sample time is treated as random by the rules and ignored by the CKD model | Avoids applying fasting thresholds to a non-fasting value |
+
+## Modelling
+
+| # | Decision | Why |
+|---|---|---|
+| M1 | Split: one fold of `StratifiedGroupKFold(5)`; groups are identical candidate-input rows | Deterministic, stratified, no identical input on both sides |
+| M2 | "Medium threshold: lowest probability with sensitivity >= 0.85" is read as the **highest** threshold that still reaches 0.85 | The literal reading always gives the lowest probability |
+| M3 | Medium threshold is capped at 0.50 | On the CKD data the sensitivity rule gave about 0.97; nobody at 50% or more should be called low |
+| M4 | If the high threshold is not above medium, the PPV target rises to min(0.9, max(0.5, 1.5 x base rate)) | Common conditions meet PPV 0.5 trivially |
+| M5 | No prior-shift correction | No verified Indian prevalence figure |
+| M6 | `prototype_only`: obesity (interim source), stroke (undisclosed source), and any model with AUROC above 0.95 | Spec 7.4 and 9.2 |
+| M7 | LightGBM fills a gap with the training median only for columns that had no gaps in training | Otherwise LightGBM silently treats the gap as zero |
+| M8 | Calibrators and stacker are stored as plain numbers | They load under any library version |
+| M9 | CKD random glucose removed from the model after a profile check on the first bundle (before any test-set evaluation) | With the sugar value blank, an all-healthy answer set scored 0.58 ("high"); with a value of 90, 0.06. Both pipelines had learned the blank. Glucose still drives the rules |
+
+## Application
+
+| # | Decision | Why |
+|---|---|---|
+| A1 | Added `GET /me` and `POST /me/consent` | Needed for the consent screen (not in spec 16) |
+| A2 | An emergency answer is returned even without consent or with an invalid form | Safety first. It is saved only with consent |
+| A3 | The emergency report always uses the template | It must be immediate and fixed |
+| A4 | The report checker also rejects medicine names, spelled-out quantities and unknown sections | Stricter than spec 13.3 |
+| A5 | Report writer is Ollama `gemma4:e4b` by default; `transformers` is optional | 16 GB machine; swappable (spec 13.2) |
+| A6 | Browser sign-in uses session persistence | Safer on shared devices |
+| A7 | Firestore is the database | Spec default |
+| A8 | The obesity card says the entered BMI outweighs the estimate whenever height and weight are given | The model excludes body measures, so its band can contradict a measured BMI |
