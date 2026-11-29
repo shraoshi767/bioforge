@@ -132,7 +132,7 @@ def check_report(report: str, data: dict) -> list[str]:
             if stated_way and stated_way.group(1)[:5] != factor["direction"][:5]:
                 problems.append(f"{disease['name']}: a factor's direction is reversed")
         for found in re.findall(r"\b(?:band|status)\s*:\s*([a-z ,]+)", cleaned):
-            expected = _normalise(disease["status_line"]).split(": ", 1)[1]
+            expected = _normalise(disease["status_line"]).split(": ", 1)[1].split(";", 1)[0].strip()
             if not found.startswith(expected):
                 problems.append(f"{disease['name']}: conflicting band or status")
         stated = {"medium" if b == "moderate" else b for b in

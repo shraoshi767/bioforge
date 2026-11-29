@@ -43,7 +43,7 @@ export default function Field({ field, answer, error, onChange }: {
               {field.units.map((u) => <option key={u} value={u}>{u}</option>)}
             </select>
           )}
-          {field.unknown_allowed && (
+          {field.unknown_allowed && field.required_for.length === 0 && (
             <label className="check">
               <input type="checkbox" checked={!!answer.unknown}
                 onChange={(e) => onChange({ unit: answer.unit, unknown: e.target.checked })} />
@@ -80,11 +80,11 @@ export default function Field({ field, answer, error, onChange }: {
             onChange={(e) => onChange({ value: e.target.checked ? [] : undefined })} />
           None of these
         </label>
-        <label className="check">
+        {field.required_for.length === 0 && <label className="check">
           <input type="checkbox" checked={!!answer.unknown}
             onChange={(e) => onChange({ unknown: e.target.checked })} />
           I don&apos;t know
-        </label>
+        </label>}
         {problem}
       </fieldset>
     )
@@ -106,7 +106,7 @@ export default function Field({ field, answer, error, onChange }: {
             {option.label}
           </label>
         ))}
-        {field.unknown_allowed && (
+        {field.unknown_allowed && field.required_for.length === 0 && (
           <label className="check">
             <input type="radio" name={id} checked={!!answer.unknown}
               onChange={() => onChange({ unknown: true })} />

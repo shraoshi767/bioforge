@@ -38,7 +38,12 @@ function Card({ result }: { result: DiseaseResult }) {
         <div>
           <h3>{result.name}</h3>
           {result.status === 'ok' && result.band ? (
-            <span className={`chip band-${result.band}`}>{BAND[result.band]} estimated risk</span>
+            <span className={`chip band-${result.band}`}>
+              {result.probability !== null
+                ? `${(result.probability * 100).toFixed(1).replace(/\.0$/, '')}% profile estimate · `
+                : ''}
+              {BAND[result.band]} risk
+            </span>
           ) : (
             <span className="chip">{STATUS[result.status]}</span>
           )}

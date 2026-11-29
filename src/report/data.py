@@ -15,7 +15,13 @@ BAND_TEXT = {"low": "Low", "medium": "Medium", "high": "High"}
 def band_line(disease: dict) -> str:
     """The exact status line every report must carry for a disease."""
     if disease["status"] == "ok":
-        return f"Band: {BAND_TEXT[disease['band']]}"
+        probability = disease.get("probability")
+        if probability is None:
+            return f"Band: {BAND_TEXT[disease['band']]}"
+        return (
+            f"Band: {BAND_TEXT[disease['band']]}; "
+            f"Estimated profile score: {probability * 100:.1f}%"
+        )
     return f"Status: {STATUS_TEXT[disease['status']]}"
 
 
@@ -32,6 +38,7 @@ def build_report_data(
             {
                 "name": d["name"],
                 "band": d.get("band"),
+                "probability": d.get("probability"),
                 "status": d["status"],
                 "status_line": band_line(d),
                 "message": d.get("message"),

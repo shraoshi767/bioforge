@@ -21,6 +21,25 @@ function payload(fields: FormField[], answers: Record<string, Answer>) {
   return { inputs, units }
 }
 
+function missingRequired(
+  fields: FormField[],
+  answers: Record<string, Answer>,
+): Record<string, string> {
+  const missing: Record<string, string> = {}
+  for (const field of fields) {
+    if (field.required_for.length === 0) continue
+    const answer = answers[field.name]
+    const emptyNumber = field.type === 'number'
+      && (!answer || answer.unknown || !answer.text || answer.text.trim() === '')
+    const emptyChoice = field.type !== 'number'
+      && (!answer || answer.unknown || answer.value === undefined)
+    if (emptyNumber || emptyChoice) {
+      missing[field.name] = `Please answer "${field.label}" to calculate the estimates.`
+    }
+  }
+  return missing
+}
+
 export default function Assess({ form, canSave }: { form: FormConfig; canSave: boolean }) {
   const [step, setStep] = useState(1)
   const [answers, setAnswers] = useState<Record<string, Answer>>({})
@@ -71,6 +90,16 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
     setBusy(true)
     setErrors({})
     setMessage('')
+    const requiredErrors = missingRequired(fields, answers)
+    if (Object.keys(requiredErrors).length > 0) {
+      setBusy(false)
+      setErrors(requiredErrors)
+      setMessage('Complete the needed fields before calculating your risk estimates.')
+      const first = form.sections.findIndex((s) =>
+        s.fields.some((f) => requiredErrors[f.name]))
+      if (first >= 0) setStep(first + 1)
+      return
+    }
     try {
       setResult(await api<Assessment>('/assess', {
         method: 'POST',

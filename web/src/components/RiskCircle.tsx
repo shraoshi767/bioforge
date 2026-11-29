@@ -5,10 +5,10 @@ const LENGTH = 2 * Math.PI * RADIUS
 
 // A model never justifies a certain 0 or 100 percent, so the ends are shown as limits.
 function percentText(probability: number): string {
-  const percent = Math.round(probability * 100)
-  if (percent < 1) return '<1%'
-  if (percent > 99) return '>99%'
-  return `${percent}%`
+  const percent = probability * 100
+  if (percent < 0.1) return '<0.1%'
+  if (percent > 99.9) return '>99.9%'
+  return `${percent.toFixed(1).replace(/\.0$/, '')}%`
 }
 
 // The ring fill shows the percentage; its colour follows the risk band, which is also

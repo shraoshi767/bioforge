@@ -336,7 +336,7 @@ def test_no_cost_or_price_code_and_no_committed_secrets():
     files = [*ROOT.glob("src/**/*.py"), *ROOT.glob("web/src/**/*.ts*"),
              *ROOT.glob("config/*.yaml"), *ROOT.glob("scripts/*.py")]
     for file in files:
-        text = file.read_text()
+        text = file.read_text(encoding="utf-8")
         assert not re.search(r"\b(price|prices|pricing|cost|costs|rupees)\b", text, re.I), file
         assert "BEGIN PRIVATE KEY" not in text and "AIza" not in text, file
     ignored = (ROOT / ".gitignore").read_text()
