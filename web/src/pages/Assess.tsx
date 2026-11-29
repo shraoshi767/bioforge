@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import Field, { type Answer } from '../components/Field'
-import FloralAccent from '../components/FloralAccent'
 import Result from '../components/Result'
 import type { Assessment, FormConfig, FormField, Value } from '../types'
 
@@ -140,10 +139,9 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
     <div className="assessment form-page">
       <section className="form-page-heading" aria-labelledby="form-page-title">
         <Link className="back-home" to="/">← Back to start</Link>
-        <p className="landing-eyebrow"><span aria-hidden="true">✦</span> Your guided check-in</p>
-        <h1 id="form-page-title">Let's take this one step at a time.</h1>
-        <p>Share what you know. If you are unsure about a question, you can say so.</p>
-        <FloralAccent className="floral-accent floral-accent--form" />
+        <p className="kicker">// Your guided check-in</p>
+        <h1 id="form-page-title">One step at a time</h1>
+        <p>Share what you know. Questions marked “needed for estimates” must be answered.</p>
       </section>
       <form className="card assessment-form" onSubmit={(e) => { e.preventDefault(); next() }} noValidate>
         <p className="progress"><span>Step {step} of {total}</span><span>{Math.round(step / total * 100)}% complete</span></p>

@@ -11,7 +11,7 @@ export default function HowToRead() {
       <h2>What the percentage means</h2>
       <p>
         The circle shows, out of 100, the share of people with answers like yours in that
-        condition&apos;s data who had the condition. It is <strong>not your personal chance</strong>
+        condition&apos;s data who had the condition. It is <strong>not your personal chance</strong>{' '}
         and not a forecast. Data with many cases, such as the kidney hospital sample, gives higher
         numbers than the general public would. Percentages for different conditions cannot be
         compared with each other.

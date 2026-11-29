@@ -1,7 +1,6 @@
 import type { Ref } from 'react'
 import type { Assessment, DiseaseResult } from '../types'
 import EmergencyPanel from './EmergencyPanel'
-import FloralAccent from './FloralAccent'
 import Markdown from './Markdown'
 import RiskCircle from './RiskCircle'
 
@@ -77,8 +76,7 @@ export default function Result({ assessment: a, headingRef }: {
 }) {
   return (
     <div className="result-page">
-      <FloralAccent className="floral-accent floral-accent--results" />
-      <p className="result-kicker"><span aria-hidden="true">✦</span> Your personal health snapshot</p>
+      <p className="kicker">// Your health snapshot</p>
       {a.emergency ? (
         <EmergencyPanel emergency={a.emergency} headingRef={headingRef} />
       ) : (

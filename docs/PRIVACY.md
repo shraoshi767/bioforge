@@ -34,6 +34,7 @@ No phone number, address or government ID is requested.
 | CORS | One configured frontend origin |
 | Rate limit | `POST /assess`, per user, in memory (per server process) |
 | Browser | Sign-in is kept for the tab session only; health data is not written to browser storage |
+| Outside hosts | The pages load fonts from Google Fonts and two background videos from a CloudFront address. Those hosts see the visitor's IP address and browser details. No answers or results are sent, and `no-referrer` hides which page is open. Host these files yourself before real use |
 | Training | Stored records are not used to train models. No code path reads them for training |
 | Language model | Gemma runs locally by default. Its input is the report data: bands, factor wording (which includes some entered values such as age or BMI), advice and checks. No name, email or uid |
 
