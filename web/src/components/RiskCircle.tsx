@@ -1,7 +1,6 @@
 import type { Band } from '../types'
 
 const RADIUS = 42
-const LENGTH = 2 * Math.PI * RADIUS
 
 // A model never justifies a certain 0 or 100 percent, so the ends are shown as limits.
 function percentText(probability: number): string {
@@ -25,7 +24,8 @@ export default function RiskCircle({ probability, band }: {
       <circle className="track" cx="50" cy="50" r={RADIUS} />
       {known && (
         <circle className={`value ring-${band}`} cx="50" cy="50" r={RADIUS}
-          strokeDasharray={`${Math.max(probability, 0.01) * LENGTH} ${LENGTH}`}
+          pathLength={100}
+          strokeDasharray={`${Math.max(probability, 0.01) * 100} 100`}
           transform="rotate(-90 50 50)" />
       )}
       <text className="number" x="50" y={known ? 50 : 52}>{text}</text>

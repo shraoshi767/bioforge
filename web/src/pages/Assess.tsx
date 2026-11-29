@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import Field, { type Answer } from '../components/Field'
+import FloralAccent from '../components/FloralAccent'
 import Result from '../components/Result'
 import type { Assessment, FormConfig, FormField, Value } from '../types'
 
@@ -121,7 +123,7 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
 
   if (result) {
     return (
-      <div>
+      <div className="assessment-results">
         <Result assessment={result} headingRef={heading} />
         <button type="button" onClick={restart}>Start a new check</button>
       </div>
@@ -135,32 +137,41 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
     else setStep(step + 1)
   }
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); next() }} noValidate>
-      <p className="progress">Step {step} of {total}</p>
-      <progress max={total} value={step} aria-label="Form progress" />
-      <h1 ref={heading} tabIndex={-1}>{section.title}</h1>
-      {section.fields.map((field) => (
-        <Field key={field.name} field={field} answer={answers[field.name] ?? {}}
-          error={errors[field.name]}
-          onChange={(next) => setAnswers((a) => ({ ...a, [field.name]: next }))} />
-      ))}
-      {last && (
-        <label className="check">
-          <input type="checkbox" checked={save && canSave} disabled={!canSave}
-            onChange={(e) => setSave(e.target.checked)} />
-          Save this assessment to my history
-          {!canSave && ' (verify your email first)'}
-        </label>
-      )}
-      {message && <p role="alert" className="error">{message}</p>}
-      <div className="row">
-        {step > 1 && (
-          <button type="button" className="secondary" onClick={() => setStep(step - 1)}>Back</button>
+    <div className="assessment form-page">
+      <section className="form-page-heading" aria-labelledby="form-page-title">
+        <Link className="back-home" to="/">← Back to start</Link>
+        <p className="landing-eyebrow"><span aria-hidden="true">✦</span> Your guided check-in</p>
+        <h1 id="form-page-title">Let's take this one step at a time.</h1>
+        <p>Share what you know. If you are unsure about a question, you can say so.</p>
+        <FloralAccent className="floral-accent floral-accent--form" />
+      </section>
+      <form className="card assessment-form" onSubmit={(e) => { e.preventDefault(); next() }} noValidate>
+        <p className="progress"><span>Step {step} of {total}</span><span>{Math.round(step / total * 100)}% complete</span></p>
+        <progress max={total} value={step} aria-label="Form progress" />
+        <h2 ref={heading} tabIndex={-1}>{section.title}</h2>
+        {section.fields.map((field) => (
+          <Field key={field.name} field={field} answer={answers[field.name] ?? {}}
+            error={errors[field.name]}
+            onChange={(next) => setAnswers((a) => ({ ...a, [field.name]: next }))} />
+        ))}
+        {last && (
+          <label className="check save-option">
+            <input type="checkbox" checked={save && canSave} disabled={!canSave}
+              onChange={(e) => setSave(e.target.checked)} />
+            Save this assessment to my history
+            {!canSave && ' (verify your email first)'}
+          </label>
         )}
-        <button type="submit" disabled={busy}>
-          {last ? (busy ? 'Working… this can take a minute' : 'See my results') : 'Next'}
-        </button>
-      </div>
-    </form>
+        {message && <p role="alert" className="error">{message}</p>}
+        <div className="row form-actions">
+          {step > 1 && (
+            <button type="button" className="secondary" onClick={() => setStep(step - 1)}>Back</button>
+          )}
+          <button type="submit" disabled={busy}>
+            {last ? (busy ? 'Working… this can take a minute' : 'See my results') : 'Next'}
+          </button>
+        </div>
+      </form>
+    </div>
   )
 }

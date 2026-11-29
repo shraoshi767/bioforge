@@ -5,6 +5,7 @@ import { api } from './api'
 import { auth, usingEmulators } from './firebase'
 import Assess from './pages/Assess'
 import Consent from './pages/Consent'
+import Home from './pages/Home'
 import History from './pages/History'
 import HowToRead from './pages/HowToRead'
 import Record from './pages/Record'
@@ -80,8 +81,8 @@ export default function App() {
   }, [authOn, form, user, loadMe])
 
   // With sign-in off there is no account, consent step or email to verify.
-  const ready = !!form && (!authOn || (!!user && !!me?.consented))
   const canSave = !authOn || !!me?.email_verified
+  const showHealthNav = !authOn || !user || !!me?.consented
 
   let page
   if (error) {
@@ -95,6 +96,7 @@ export default function App() {
   else if (authOn && !user) {
     page = (
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/how-to-read" element={<HowToRead />} />
         <Route path="*" element={<SignIn />} />
       </Routes>
@@ -107,7 +109,8 @@ export default function App() {
       <>
         {!canSave && <VerifyBanner onVerified={loadMe} />}
         <Routes>
-          <Route path="/" element={<Assess key={visit} form={form} canSave={canSave} />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/check" element={<Assess key={visit} form={form} canSave={canSave} />} />
           <Route path="/history" element={<History showAccount={authOn} />} />
           <Route path="/history/:id" element={<Record />} />
           <Route path="/how-to-read" element={<HowToRead />} />
@@ -121,16 +124,16 @@ export default function App() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header>
-        <Link to="/" className="brand">Health Risk Advisor</Link>
+        <Link to="/" className="brand">Doc Or Not?</Link>
         <nav aria-label="Main">
-          {ready && (
+          {showHealthNav && (
             <>
-              <NavLink to="/" end>New check</NavLink>
+              <NavLink to="/check">New check</NavLink>
               <NavLink to="/history">History</NavLink>
             </>
           )}
           <NavLink to="/how-to-read">How to read this</NavLink>
-          {authOn && user && (
+          {authOn && user && me?.consented && (
             <button type="button" className="link" onClick={() => signOut(auth)}>Sign out</button>
           )}
         </nav>

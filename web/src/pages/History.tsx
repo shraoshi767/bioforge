@@ -58,7 +58,7 @@ export default function History({ showAccount }: { showAccount: boolean }) {
       {error && <p role="alert" className="error">{error}</p>}
       <Trend records={items} />
       {!loading && items.length === 0 && (
-        <p>No saved checks yet. <Link to="/">Start one</Link>.</p>
+        <p>No saved checks yet. <Link to="/check">Start one</Link>.</p>
       )}
       {items.map((r) => (
         <article className="card" key={r.id}>
