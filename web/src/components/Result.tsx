@@ -108,8 +108,7 @@ export default function Result({ assessment: a, headingRef }: {
             <article className="card" key={c.id}>
               <h3>{c.name}</h3>
               <p>{c.reason}</p>
-              <p><strong>Guideline:</strong> {c.guideline}{' '}
-                {!c.verified && <span className="badge">unverified guideline</span>}</p>
+              <p><strong>Guideline:</strong> {c.guideline}</p>
               <details><summary>Citation</summary><p>{c.citation}</p></details>
             </article>
           ))}
