@@ -47,6 +47,7 @@ def derive_features(values: dict) -> tuple[dict, dict]:
         features["known_high_bp"] = float("hypertension" in known)
         features["known_diabetes"] = float("diabetes" in known)
         features["previous_stroke"] = float("stroke" in known)
+        features["known_ckd"] = float("ckd" in known)
     if values.get("glucose") is not None and values.get("glucose_type") == "random":
         features["random_glucose"] = values["glucose"]
     creatinine = values.get("creatinine")

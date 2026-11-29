@@ -42,17 +42,20 @@ obesity:
   prototype_reason: "Interim US survey source until an Indian obesity dataset (for example NFHS-5) is available."
 
 stroke:
-  file: data/raw/stroke/healthcare-dataset-stroke-data.csv
-  loader: stroke
-  label_column: stroke
-  definition: "Recorded stroke event as supplied (stroke = 1). The dataset does not define how it was recorded or when."
-  source: "Kaggle 'Stroke Prediction Dataset'; original source not disclosed."
+  file: data/raw/stroke/LLCP2023.XPT
+  # A later survey year, used only as a check after the models are frozen.
+  later_year_check: data/raw/stroke/LLCP2025.XPT
+  loader: brfss_annual
+  label_column: CVDSTRK3
+  definition: "Self-reported: respondent was ever told they had a stroke (CVDSTRK3 = 1). Don't know and refused answers are removed."
+  source: "US CDC Behavioral Risk Factor Surveillance System (BRFSS) 2023, annual public-use file."
   derived: false
+  reference_to_verify: "A stroke diagnosis rests on clinical assessment and imaging; this label is a survey answer."
   verified: false
-  population: "Unknown"
+  population: "United States adults (not Indian)"
   population_caveat: true
-  prototype_only: true
-  prototype_reason: "The dataset's original source and measurement protocol are undisclosed."
+  # Rare in the survey, so the High band is relative to the average rate.
+  prevalence_caveat: true
 
 ckd:
   file: data/raw/ckd/chronic_kidney_disease.arff

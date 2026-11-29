@@ -16,7 +16,7 @@ condition's dataset; it is not a person's real-world chance.
 - Most datasets are cross-sectional. The models estimate a **risk profile** resembling people who
   have a condition. They do not forecast the future and do not diagnose.
 - **None of the models is validated on the general Indian population.** Hypertension, diabetes and
-  obesity use a US survey; stroke data has no disclosed source; the kidney data is a small
+  obesity use a 2015 US survey and stroke the 2023 US survey; the kidney data is a small
   single-hospital Indian sample whose score looks far better than it would be in real use. These
   carry visible caveats in the app.
 - When a defining value (for example blood pressure for hypertension) is left out of a model to
@@ -52,9 +52,25 @@ Raw files are not in git and are never modified.
 | Folder | File |
 |---|---|
 | `data/raw/hypertension/`, `data/raw/diabetes/`, `data/raw/obesity/` | `diabetes_012_health_indicators_BRFSS2015.csv` (Kaggle BRFSS 2015 health indicators) |
-| `data/raw/stroke/` | `healthcare-dataset-stroke-data.csv` (Kaggle stroke prediction) |
+| `data/raw/stroke/` | `LLCP2023.XPT` (training and test) and `LLCP2025.XPT` (later-year check), from CDC BRFSS |
 | `data/raw/ckd/` | `chronic_kidney_disease.arff` from [UCI id 336](https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease) (the download is a RAR inside a zip) |
 
+The stroke files come from the CDC's annual data pages for
+[2023](https://www.cdc.gov/brfss/annual_data/annual_2023.html) and
+[2025](https://www.cdc.gov/brfss/annual_data/annual_2025.html): download the "SAS Transport
+Format" zip for each, unzip it, remove the space at the end of the file name and move the file
+into `data/raw/stroke/`. Together they take about 2 GB.
+
+```sh
+cd data/raw/stroke
+curl -fO https://www.cdc.gov/brfss/annual_data/2023/files/LLCP2023XPT.zip
+curl -fO https://www.cdc.gov/brfss/annual_data/2025/files/LLCP2025XPT.zip
+unzip LLCP2023XPT.zip && mv "LLCP2023.XPT " LLCP2023.XPT
+unzip LLCP2025XPT.zip && mv "LLCP2025.XPT " LLCP2025.XPT
+rm LLCP2023XPT.zip LLCP2025XPT.zip
+```
+
+The earlier Kaggle stroke file is no longer used (see `docs/DECISIONS.md`, D11).
 `BD-KDD Dataset.csv` (in `ckd/`) and `ObesityDataSet_raw_and_data_sinthetic.csv` (in `obesity/`)
 are audited but not used. Remove them if you do not have them. A new file must be registered in
 `scripts/audit_data.py` (`FILES`) and, to be used, in `config/labels.yaml` with a loader.
@@ -76,7 +92,11 @@ The repository already contains the first run's reports, so reproducing the pipe
 new bundle and needs `evaluate.py --force "reproduction"` before `make_model_card.py`. The files
 `shap_background.parquet` (sample dataset rows) are written locally by training and not committed.
 
-`derive_form.py` and `train.py` take a while on the 250,000-row survey. `evaluate.py` refuses to
+To replace or retrain one model, add `--disease stroke` (or another) to `build_dataset.py`,
+`train.py` and `evaluate.py`; the other models are copied unchanged into the new bundle.
+`evaluate.py --compare-bundle VERSION` also scores an older model on the same new test rows.
+
+`derive_form.py` and `train.py` take a while on the large surveys. `evaluate.py` refuses to
 run a second time; `--force "reason"` exists for documented reasons, never for tuning, and is
 logged in `reports/evaluation_log.jsonl`.
 

@@ -24,6 +24,7 @@ from src.common import (  # noqa: E402
     seed_everything,
     write_yaml,
 )
+from src.data.loaders import read_columns  # noqa: E402
 from src.data.split import strata  # noqa: E402
 from src.data.store import load_train  # noqa: E402
 from src.models.pipelines import LGBMModel, fit_lr, make_lr_pipeline  # noqa: E402
@@ -115,7 +116,7 @@ def proxy_gain(disease: str, frame, features, folds, base) -> dict | None:
     if not names:
         return None
     path = ROOT / config("labels")[disease]["file"]
-    raw = pd.read_csv(path, usecols=names).iloc[frame["row_id"].to_numpy()]
+    raw = read_columns(path, names).iloc[frame["row_id"].to_numpy()]
     raw = raw.apply(lambda s: s.astype("category").cat.codes if s.dtype.kind not in "if" else s)
     extended = frame.reset_index(drop=True).join(raw.reset_index(drop=True))
     pred, _ = evaluate_set(extended, [*features, *names], folds)

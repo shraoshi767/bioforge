@@ -115,6 +115,13 @@ features:
     group: history
     phrase: "reported heart disease"
     negative: "no reported heart disease"
+  known_ckd:
+    type: binary
+    easy: true
+    group: history
+    inputs: [diagnosed_conditions]
+    phrase: "reported kidney disease"
+    negative: "no reported kidney disease"
   previous_stroke:
     type: binary
     easy: true
@@ -207,7 +214,8 @@ candidates:
      difficulty_walking, known_high_cholesterol, known_heart_disease, previous_stroke,
      known_high_bp, known_diabetes]
   stroke:
-    [age, sex, bmi, smoking_status, known_high_bp, known_heart_disease]
+    [age, sex, bmi, smoking_status, known_high_bp, known_high_cholesterol, known_diabetes,
+     known_heart_disease, known_ckd, heavy_alcohol, physically_active]
   ckd:
     [age, known_high_bp, known_diabetes, known_heart_disease, poor_appetite, pedal_edema,
      known_anemia, hemoglobin, packed_cell_volume, white_cell_count, red_cell_count, sodium,
@@ -218,14 +226,18 @@ excluded_from_model:
   hypertension: [sbp, dbp, known_high_bp, HighBP]
   diabetes: [glucose, random_glucose, fasting_glucose, hba1c, known_diabetes, Diabetes_012]
   obesity: [bmi, height_cm, weight_kg, waist_cm, BMI]
-  stroke: [stroke]
+  stroke: [stroke, previous_stroke, CVDSTRK3, heavy_alcohol]
   ckd:
     [random_glucose, creatinine, egfr, urea, urine_albumin, urine_protein, urine_sugar, specific_gravity,
      urine_red_cells, urine_pus_cells, urine_pus_clumps, urine_bacteria, sc, bu, al, sg, su, rbc,
-     pc, pcc, ba]
+     pc, pcc, ba, known_ckd]
 
 # Specific reasons, where the exclusion is not simply "defines the label".
 excluded_reasons:
+  stroke:
+    heavy_alcohol: >-
+      learned direction is backwards (heavy drinking never raised the estimate and often lowered
+      it), consistent with people cutting down after a stroke
   ckd:
     random_glucose: >-
       blank values act as a label proxy among people who answer no to every history question
@@ -252,9 +264,11 @@ held_out:
     NoDocbcCost: "healthcare access, US specific, affects detection"
     CholCheck: "healthcare access, affects detection"
   stroke:
-    ever_married: "socio-demographic proxy (spec 6.2.7)"
-    work_type: "socio-demographic proxy (spec 6.2.7)"
-    Residence_type: "socio-demographic proxy (spec 6.2.7)"
-    avg_glucose_level: "measurement type (fasting, random, mean) is undefined (spec 6.4)"
+    _EDUCAG: "socio-economic proxy (spec 6.2.7)"
+    _INCOMG1: "socio-economic proxy (spec 6.2.7)"
+    GENHLTH: "likely an after-effect of stroke (owner decision)"
+    DIFFWALK: "likely an after-effect of stroke (owner decision)"
+    PHYSHLTH: "likely an after-effect of stroke (owner decision)"
+    MENTHLTH: "likely an after-effect of stroke (owner decision)"
   ckd:
     bp: "unclear whether systolic or diastolic (spec 6.4)"

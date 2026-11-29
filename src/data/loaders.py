@@ -26,6 +26,27 @@ class Harmonised:
     notes: dict = field(default_factory=dict)
 
 
+XPT_ENCODING = "iso-8859-1"
+XPT_CHUNK = 50_000
+
+
+def column_names(path: Path) -> list[str]:
+    if path.suffix.lower() == ".xpt":
+        with pd.read_sas(path, format="xport", chunksize=1, encoding=XPT_ENCODING) as reader:
+            return list(reader.read(1).columns)
+    return list(pd.read_csv(path, nrows=0).columns)
+
+
+def read_columns(path: Path, columns: list[str]) -> pd.DataFrame:
+    """Selected columns of a raw file, in raw row order. Large SAS files are read in parts."""
+    if path.suffix.lower() == ".xpt":
+        with pd.read_sas(
+            path, format="xport", chunksize=XPT_CHUNK, encoding=XPT_ENCODING
+        ) as reader:
+            return pd.concat([chunk[columns] for chunk in reader], ignore_index=True)
+    return pd.read_csv(path, usecols=columns)[columns]
+
+
 def _apply_ranges(frame: pd.DataFrame, notes: dict) -> pd.DataFrame:
     """Impossible values become NaN (never clipped)."""
     specs = config("features")["features"]
@@ -85,28 +106,52 @@ def _brfss(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
     return out, notes
 
 
-def _stroke(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
-    raw = pd.read_csv(path, na_values=["N/A"])
+# Annual BRFSS files: canonical name -> (survey variable, code -> value). Every other code
+# (don't know, refused, not asked) becomes missing. Checked against the 2023 and 2025 codebooks.
+# Pregnancy-only and borderline answers count as "no".
+BRFSS_ANNUAL_CODES: dict[str, tuple[tuple[str, ...], dict]] = {
+    "known_high_bp": (("BPHIGH6",), {1: 1.0, 2: 0.0, 3: 0.0, 4: 0.0}),
+    "known_high_cholesterol": (("TOLDHI3",), {1: 1.0, 2: 0.0}),
+    "known_diabetes": (("DIABETE4",), {1: 1.0, 2: 0.0, 3: 0.0, 4: 0.0}),
+    "known_heart_disease": (("_MICHD",), {1: 1.0, 2: 0.0}),
+    "known_ckd": (("CHCKDNY2",), {1: 1.0, 2: 0.0}),
+    "smoking_status": (("_SMOKER3",), {1: "current", 2: "current", 3: "former", 4: "never"}),
+    # The heavy-drinking variable is renamed between survey years.
+    "heavy_alcohol": (("_RFDRHV8", "_RFDRHV9"), {1: 0.0, 2: 1.0}),
+    "physically_active": (("_TOTINDA",), {1: 1.0, 2: 0.0}),
+}
+
+
+def _brfss_annual(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
+    """An annual BRFSS file as published by CDC (SAS transport). Stroke only."""
+    if disease != "stroke":
+        raise ValueError(f"No annual BRFSS label is defined for {disease}")
+    present = set(column_names(path))
+    sources = {}
+    for target, (names, _) in BRFSS_ANNUAL_CODES.items():
+        found = [n for n in names if n in present]
+        if not found:
+            raise ValueError(f"{path.name} has none of the columns {names} needed for {target}")
+        sources[target] = found[0]
+    raw = read_columns(path, ["CVDSTRK3", "_AGEG5YR", "_SEX", "_BMI5", *sources.values()])
     notes: dict = {"rows_raw": len(raw)}
-    raw["row_id"] = np.arange(len(raw))
-    adults = raw["age"] >= ADULT_AGE
-    notes["rows_removed_under_18"] = int((~adults).sum())
-    raw = raw[adults]
-    known_sex = raw["gender"].isin(["Female", "Male"])
-    notes["rows_removed_other_or_unknown_sex"] = int((~known_sex).sum())
-    raw = raw[known_sex]
-    out = pd.DataFrame({"row_id": raw["row_id"]})
-    out["age"] = raw["age"].astype(float)
-    out["sex"] = raw["gender"].str.lower()
-    out["bmi"] = raw["bmi"].astype(float)
-    out["smoking_status"] = raw["smoking_status"].map(
-        {"never smoked": "never", "formerly smoked": "former", "smokes": "current"}
-    )
-    out["known_high_bp"] = raw["hypertension"].astype(float)
-    out["known_heart_disease"] = raw["heart_disease"].astype(float)
-    out["label"] = raw["stroke"].astype(int)
-    notes["smoking_unknown_set_to_missing"] = int(out["smoking_status"].isna().sum())
-    return out, notes
+
+    out = pd.DataFrame({"row_id": np.arange(len(raw))})
+    # Thirteen age bands; code 14 (unknown) becomes missing.
+    out["age"] = raw["_AGEG5YR"].map(dict(enumerate(BRFSS_AGE_MIDPOINTS, start=1)))
+    out["sex"] = raw["_SEX"].map({1: "male", 2: "female"})
+    out["bmi"] = raw["_BMI5"] / 100  # two implied decimal places
+    for target, source in sources.items():
+        out[target] = raw[source].map(BRFSS_ANNUAL_CODES[target][1])
+    out["label"] = raw["CVDSTRK3"].map({1: 1, 2: 0})
+
+    known_label = out["label"].notna()
+    notes["rows_removed_unknown_stroke_answer"] = int((~known_label).sum())
+    out = out[known_label]
+    known_sex = out["sex"].notna()
+    notes["rows_removed_unknown_sex"] = int((~known_sex).sum())
+    out = out[known_sex]
+    return out.astype({"label": int}), notes
 
 
 UCI_COLUMNS = [
@@ -169,12 +214,13 @@ def _uci_ckd(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
     return out, notes
 
 
-LOADERS = {"brfss": _brfss, "stroke": _stroke, "uci_ckd": _uci_ckd}
+LOADERS = {"brfss": _brfss, "brfss_annual": _brfss_annual, "uci_ckd": _uci_ckd}
 
 
-def load_harmonised(disease: str) -> Harmonised:
+def load_harmonised(disease: str, file: str | None = None) -> Harmonised:
+    """The configured dataset, or another file in the same format (for a later survey year)."""
     label = config("labels")[disease]
-    path = ROOT / label["file"]
+    path = ROOT / (file or label["file"])
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing. See README: 'Where to put datasets'.")
     frame, notes = LOADERS[label["loader"]](disease, path)

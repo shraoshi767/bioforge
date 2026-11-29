@@ -17,6 +17,7 @@ sections:
   title: Your health history
   fields:
   - name: age
+    short: age
     type: number
     label: Age
     unit: years
@@ -38,6 +39,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: sex
+    short: sex
     type: select
     label: Sex
     unknown_allowed: false
@@ -58,6 +60,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: diagnosed_conditions
+    short: conditions a doctor has mentioned
     type: multiselect
     label: Has a doctor already told you that you have any of these?
     help: Tick all that apply, or choose 'None of these'.
@@ -88,6 +91,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: treated_conditions
+    short: current treatment
     type: multiselect
     label: Are you on treatment for any of them?
     help: Medicines or a doctor's treatment plan.
@@ -108,6 +112,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: known_heart_disease
+    short: heart disease history
     type: boolean
     unknown_allowed: true
     label: Has a doctor ever told you that you have heart disease or had a heart attack?
@@ -123,6 +128,7 @@ sections:
     optional_for: []
     safety_rule: false
   - name: known_high_cholesterol
+    short: cholesterol history
     type: boolean
     unknown_allowed: true
     label: Has a doctor ever told you that your cholesterol is high?
@@ -130,14 +136,17 @@ sections:
     used_by:
     - hypertension
     - diabetes
+    - stroke
     - obesity
     required_for: []
     optional_for:
     - hypertension
     - diabetes
+    - stroke
     - obesity
     safety_rule: false
   - name: known_anemia
+    short: anaemia history
     type: boolean
     unknown_allowed: true
     label: Have you been told you are anaemic (low blood count)?
@@ -152,6 +161,7 @@ sections:
   title: Body measurements
   fields:
   - name: height_cm
+    short: height
     type: number
     label: Height
     unit: cm
@@ -166,12 +176,15 @@ sections:
     used_by:
     - hypertension
     - diabetes
+    - stroke
     required_for:
     - hypertension
     - diabetes
+    - stroke
     optional_for: []
     safety_rule: true
   - name: weight_kg
+    short: weight
     type: number
     label: Weight
     unit: kg
@@ -186,12 +199,15 @@ sections:
     used_by:
     - hypertension
     - diabetes
+    - stroke
     required_for:
     - hypertension
     - diabetes
+    - stroke
     optional_for: []
     safety_rule: true
   - name: waist_cm
+    short: waist size
     type: number
     label: Waist size
     unit: cm
@@ -211,6 +227,7 @@ sections:
   title: Daily habits
   fields:
   - name: smoking_status
+    short: smoking
     type: select
     label: Do you smoke tobacco?
     unknown_allowed: true
@@ -226,11 +243,12 @@ sections:
     - stroke
     - obesity
     required_for:
-    - obesity
-    optional_for:
     - stroke
+    - obesity
+    optional_for: []
     safety_rule: false
   - name: heavy_alcohol
+    short: alcohol use
     type: boolean
     unknown_allowed: true
     label: Do you drink heavily?
@@ -246,19 +264,23 @@ sections:
     optional_for: []
     safety_rule: false
   - name: physically_active
+    short: physical activity
     type: boolean
     unknown_allowed: true
     label: In the past 30 days, did you exercise or do physical activity outside your job?
     help: For example brisk walking, cycling, sport or yoga.
     used_by:
     - hypertension
+    - stroke
     - obesity
     required_for:
     - hypertension
+    - stroke
     - obesity
     optional_for: []
     safety_rule: false
   - name: eats_fruit_daily
+    short: fruit eating
     type: boolean
     unknown_allowed: true
     label: Do you eat fruit at least once a day?
@@ -273,6 +295,7 @@ sections:
   title: How you have been feeling
   fields:
   - name: general_health
+    short: self-rated health
     type: select
     label: In general, your health is
     unknown_allowed: true
@@ -299,6 +322,7 @@ sections:
     optional_for: []
     safety_rule: false
   - name: physical_unhealthy_days
+    short: days of poor physical health
     type: number
     unit: days
     min: 0
@@ -318,6 +342,7 @@ sections:
     optional_for: []
     safety_rule: false
   - name: difficulty_walking
+    short: walking difficulty
     type: boolean
     unknown_allowed: true
     label: Do you have serious difficulty walking or climbing stairs?
@@ -333,6 +358,7 @@ sections:
     optional_for: []
     safety_rule: false
   - name: poor_appetite
+    short: appetite
     type: boolean
     unknown_allowed: true
     label: Has your appetite been poor recently?
@@ -344,6 +370,7 @@ sections:
     optional_for: []
     safety_rule: false
   - name: pedal_edema
+    short: ankle swelling
     type: boolean
     unknown_allowed: true
     label: Do your feet or ankles swell?
@@ -358,6 +385,7 @@ sections:
   title: Blood pressure
   fields:
   - name: sbp
+    short: upper blood pressure number
     type: number
     label: Upper blood pressure number (systolic)
     unit: mmHg
@@ -371,6 +399,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: dbp
+    short: lower blood pressure number
     type: number
     label: Lower blood pressure number (diastolic)
     unit: mmHg
@@ -387,6 +416,7 @@ sections:
   title: Test results, if you have them
   fields:
   - name: glucose
+    short: blood sugar
     type: number
     label: Blood sugar (glucose)
     unit: mg/dL
@@ -403,6 +433,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: glucose_type
+    short: timing of the sugar test
     type: select
     label: When was that sugar test taken?
     unknown_allowed: true
@@ -417,6 +448,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: hba1c
+    short: HbA1c
     type: number
     label: HbA1c
     unit: percent
@@ -429,6 +461,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: creatinine
+    short: serum creatinine
     type: number
     label: Serum creatinine
     unit: mg/dL
@@ -445,6 +478,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: egfr
+    short: eGFR
     type: number
     label: eGFR
     unit: mL/min/1.73m2
@@ -457,6 +491,7 @@ sections:
     optional_for: []
     safety_rule: true
   - name: urine_protein
+    short: urine protein
     type: select
     label: Urine protein (albumin) on a dipstick
     unknown_allowed: true
@@ -534,15 +569,25 @@ models:
   stroke:
     features:
     - age
+    - bmi
     - smoking_status
     - known_high_bp
+    - known_high_cholesterol
+    - known_diabetes
     - known_heart_disease
+    - known_ckd
+    - physically_active
     required:
     - age
-    - known_high_bp
-    - known_heart_disease
-    optional:
+    - bmi
     - smoking_status
+    - known_high_bp
+    - known_diabetes
+    - known_heart_disease
+    - known_ckd
+    - physically_active
+    optional:
+    - known_high_cholesterol
   obesity:
     features:
     - age

@@ -1,6 +1,8 @@
-"""Final evaluation on the locked 20 percent test sets. Run ONCE per project.
+"""Final evaluation on the locked 20 percent test sets. Run ONCE per dataset.
 
 A second run is refused unless --force is given with a reason, and every run is logged.
+--disease limits the run to one model, for example after its dataset is replaced.
+--compare-bundle also scores an older bundle's model on the same test rows.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from sklearn.metrics import (  # noqa: E402
 )
 
 from src.common import DISEASE_NAMES, DISEASES, REPORTS_DIR, SEED, config  # noqa: E402
+from src.data.loaders import load_harmonised  # noqa: E402
 from src.data.store import final_evaluation, load_test  # noqa: E402
 from src.models.blend import apply_blend  # noqa: E402
 from src.models.bundle import load_bundle  # noqa: E402
@@ -152,22 +155,99 @@ def calibration_plot(path: Path, disease: str, y, predictions: dict) -> None:
     plt.close(figure)
 
 
-def evaluate(disease: str, bundle) -> dict:
-    cfg = config("training")["evaluation"]
-    item = bundle.diseases[disease]
+def predict(item, frame) -> dict[str, np.ndarray]:
+    """Calibrated probabilities from every model path this disease has."""
     if item.errors:
-        raise RuntimeError(f"{disease}: bundle did not load cleanly: {item.errors}")
+        raise RuntimeError(f"{item.disease}: bundle did not load cleanly: {item.errors}")
     settings = item.settings
-    frame = load_test(disease).reset_index(drop=True)
-    X, y = frame[settings["columns"]], frame["label"].to_numpy()
+    X = frame[settings["columns"]]
     raw = {"lr": item.lr.predict_proba(X)[:, 1]}
     if item.lgbm is not None:
         raw["lgbm"] = item.lgbm.predict_proba(X)[:, 1]
         raw["blend"] = apply_blend(settings["blend"], raw["lr"], raw["lgbm"])
-    predictions = {
+    return {
         name: apply_calibrator(settings["calibrators"][PATHS[name]], p) for name, p in raw.items()
     }
-    thresholds = {k: settings["bands"][k] for k in ("medium", "high")}
+
+
+def shipped_prediction(item, frame) -> np.ndarray:
+    predictions = predict(item, frame)
+    return predictions.get("blend", predictions["lr"])
+
+
+def thresholds_of(item) -> dict:
+    return {k: item.settings["bands"][k] for k in ("medium", "high")}
+
+
+def paired_difference(y, new, old, resamples: int) -> dict:
+    """New minus old on the same rows. AUROC: higher is better. Brier: lower is better."""
+    rng = np.random.default_rng(SEED)
+    draws = [rng.integers(0, len(y), len(y)) for _ in range(resamples)]
+
+    def one(idx):
+        if y[idx].min() == y[idx].max():
+            return None
+        return (roc_auc_score(y[idx], new[idx]) - roc_auc_score(y[idx], old[idx]),
+                brier_score_loss(y[idx], new[idx]) - brier_score_loss(y[idx], old[idx]))
+
+    results = np.array([r for r in Parallel(n_jobs=-1)(delayed(one)(i) for i in draws) if r])
+    point = (roc_auc_score(y, new) - roc_auc_score(y, old),
+             brier_score_loss(y, new) - brier_score_loss(y, old))
+    return {
+        name: {"value": float(point[i]),
+               "low": float(np.percentile(results[:, i], 2.5)),
+               "high": float(np.percentile(results[:, i], 97.5))}
+        for i, name in enumerate(("auroc", "brier"))
+    }
+
+
+def compare_models(new_item, old_item, frame, old_version: str) -> dict:
+    """Both models on the rows that answer everything either of them requires."""
+    cfg = config("training")["evaluation"]
+    required = sorted(set(new_item.settings["required"]) | set(old_item.settings["required"]))
+    rows = frame[frame[required].notna().all(axis=1)].reset_index(drop=True)
+    y = rows["label"].to_numpy()
+    out = {"previous_bundle": old_version, "rows": int(len(y)), "positives": int(y.sum()),
+           "required_in_either": required}
+    predictions = {}
+    for name, item in (("new", new_item), ("previous", old_item)):
+        p = predictions[name] = shipped_prediction(item, rows)
+        out[name] = {
+            "inputs": item.settings["columns"],
+            "thresholds": thresholds_of(item),
+            "metrics": bootstrap(y, p, thresholds_of(item), cfg["ece_bins"],
+                                 cfg["bootstrap_resamples"]),
+        }
+    out["new_minus_previous"] = paired_difference(
+        y, predictions["new"], predictions["previous"], cfg["bootstrap_resamples"])
+    return out
+
+
+def later_year(disease: str, item) -> dict | None:
+    """The frozen model on a later survey year that played no part in building it."""
+    file = config("labels")[disease].get("later_year_check")
+    if not file:
+        return None
+    cfg = config("training")["evaluation"]
+    data = load_harmonised(disease, file)
+    frame = data.frame
+    y = frame["label"].to_numpy()
+    p = shipped_prediction(item, frame)
+    thresholds = thresholds_of(item)
+    return {
+        "file": data.path.name, "rows": int(len(y)), "positives": int(y.sum()),
+        "metrics": bootstrap(y, p, thresholds, cfg["ece_bins"], cfg["bootstrap_resamples"]),
+        "subgroups": subgroups(frame, y, p, thresholds["medium"]),
+    }
+
+
+def evaluate(disease: str, bundle, previous=None) -> dict:
+    cfg = config("training")["evaluation"]
+    item = bundle.diseases[disease]
+    frame = load_test(disease).reset_index(drop=True)
+    y = frame["label"].to_numpy()
+    predictions = predict(item, frame)
+    thresholds = thresholds_of(item)
     shipped = "blend" if "blend" in predictions else "lr"
     result = {
         "disease": disease,
@@ -203,6 +283,15 @@ def evaluate(disease: str, bundle) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     calibration_plot(out / "calibration.png", disease, y, predictions)
     (out / "test_metrics.json").write_text(json.dumps(result, indent=2))
+    extra = {}
+    if previous is not None:
+        extra["previous_model"] = compare_models(
+            item, previous.diseases[disease], frame, previous.version)
+    check = later_year(disease, item)
+    if check:
+        extra["later_year"] = check
+    if extra:
+        (out / "comparison.json").write_text(json.dumps(extra, indent=2))
     value = result["models"][shipped]["auroc"]
     print(f"{disease:13s} n={len(y):>6d} {shipped} AUROC {value['value']:.4f} "
           f"[{value['low']:.4f}, {value['high']:.4f}] "
@@ -212,27 +301,37 @@ def evaluate(disease: str, bundle) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--disease", default="all", choices=["all", *DISEASES])
+    parser.add_argument("--compare-bundle", metavar="VERSION",
+                        help="older bundle to score on the same test rows")
     parser.add_argument("--force", metavar="REASON", help="re-run despite earlier results")
     args = parser.parse_args()
-    done = [d for d in DISEASES if (REPORTS_DIR / d / "test_metrics.json").exists()]
+    chosen = list(DISEASES) if args.disease == "all" else [args.disease]
+    done = [d for d in chosen if (REPORTS_DIR / d / "test_metrics.json").exists()]
     if done and not args.force:
         raise SystemExit(
             f"Test sets were already evaluated for {done}. The spec allows one final evaluation. "
             "Use --force \"reason\" only for a documented reason, never to tune."
         )
     bundle = load_bundle()
-    missing = [d for d in DISEASES if d not in bundle.diseases]
+    missing = [d for d in chosen if d not in bundle.diseases]
     if missing:
         raise SystemExit(f"Train these first: {missing}")
+    previous = None
+    if args.compare_bundle:
+        previous = load_bundle(args.compare_bundle)
+        absent = [d for d in chosen if d not in previous.diseases]
+        if absent:
+            raise SystemExit(f"Bundle {args.compare_bundle} has no model for {absent}")
     REPORTS_DIR.mkdir(exist_ok=True)
     with open(REPORTS_DIR / "evaluation_log.jsonl", "a", encoding="utf-8") as log:
         log.write(json.dumps({
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "bundle": bundle.version, "forced_reason": args.force,
+            "bundle": bundle.version, "diseases": chosen, "forced_reason": args.force,
         }) + "\n")
     with final_evaluation():
-        for disease in DISEASES:
-            evaluate(disease, bundle)
+        for disease in chosen:
+            evaluate(disease, bundle, previous)
 
 
 if __name__ == "__main__":

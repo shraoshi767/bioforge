@@ -27,7 +27,7 @@ def threshold_table(p: np.ndarray, y: np.ndarray):
     return p_sorted[last], flagged, true_pos / max(y.sum(), 1), true_pos / flagged
 
 
-def derive_bands(p: np.ndarray, y: np.ndarray) -> dict:
+def derive_bands(p: np.ndarray, y: np.ndarray, relative_high: float | None = None) -> dict:
     cfg = config("training")["bands"]
     t, flagged, sensitivity, ppv = threshold_table(p, y)
     notes = []
@@ -50,13 +50,26 @@ def derive_bands(p: np.ndarray, y: np.ndarray) -> dict:
             ok &= t > above
         return float(t[ok].min()) if ok.any() else None
 
-    high = lowest_with_ppv(cfg["high_min_ppv"])
+    # A relative High replaces the fixed PPV target for conditions too rare to reach it.
+    relative = relative_high is not None
+    first_target = relative_high * float(y.mean()) if relative else cfg["high_min_ppv"]
+    high = lowest_with_ppv(first_target, above=medium if relative else None)
     rule = f"lowest threshold with OOF PPV >= {cfg['high_min_ppv']}"
-    if high is None:
+    if relative:
+        rule = f"relative rule: lowest threshold above medium with OOF PPV >= {first_target:.3f}"
+        notes.append(
+            f"High is relative: the flagged group has at least {relative_high:g} times the "
+            f"average rate ({y.mean():.3f})."
+        )
+        if high is None:
+            high = max(cfg["high_fallback"], float(np.nextafter(medium, 1)))
+            rule = f"fallback {high:g} (relative PPV target never reached)"
+            notes.append("The relative PPV target is never reached; the fallback is used.")
+    elif high is None:
         high = cfg["high_fallback"]
         rule = f"fallback {cfg['high_fallback']} (PPV target never reached)"
         notes.append("The PPV target is never reached; the fallback threshold is used.")
-    if high <= medium:
+    if not relative and high <= medium:
         base = float(y.mean())
         target = min(cfg["conflict_ppv_cap"],
                      max(cfg["high_min_ppv"], cfg["conflict_ppv_multiplier"] * base))

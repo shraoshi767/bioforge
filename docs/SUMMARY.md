@@ -1,6 +1,6 @@
 # Build summary and acceptance checks
 
-2026-11-28. Model bundle `20261128-162246`.
+2026-11-28; stroke model replaced 2026-11-29. Model bundle `20261129-175050`.
 
 **The application works end to end on a local machine. It is not ready for real patients:** the
 data is mostly not Indian, several models have serious limits, and no clinical rule is verified.
@@ -14,21 +14,46 @@ bootstrap. Full tables are in [MODEL_CARD.md](MODEL_CARD.md).
 |---|---|---|---|---|
 | Hypertension | 50,737 (21,766) | 0.807 (0.804 to 0.811) | 0.85 | US self-report; 0.34 sensitivity at ages 18-39 |
 | Diabetes | 49,810 (7,069) | 0.832 (0.827 to 0.836) | 0.85 | US self-report; 0.42 sensitivity at ages 18-39 |
-| Stroke | 851 (49) | 0.817 (0.764 to 0.864) | 0.86 | Unknown source; high band empty |
+| Stroke | 86,369 (3,669) | 0.798 (0.792 to 0.805) | 0.85 | US self-report of past stroke; 0.19 sensitivity at ages 18-39 |
 | Obesity | 50,736 (36,320) | 0.718 (0.713 to 0.722) | 0.94 (specificity 0.23) | Interim US source; weak without body measures |
 | Chronic kidney disease | 77 (47) | 0.894 (0.833 to 0.953) | 0.79 | Unrepresentative comparison group |
 
-The blend did little: for hypertension, diabetes and obesity it is LightGBM alone, and for kidney
-disease logistic regression alone. Only stroke mixes both.
+The blend did little: for hypertension, diabetes, stroke and obesity it is LightGBM alone, and for
+kidney disease logistic regression alone.
+
+## Stroke model replacement (2026-11-29)
+
+The earlier Kaggle stroke file was withdrawn because its origin could not be established (decision
+D11). The new model uses the CDC BRFSS 2023 file: 345,480 training rows with 14,681 strokes, against
+3,402 rows with 198. Inputs went from 4 to 9: age, BMI, smoking, high blood pressure, high
+cholesterol, diabetes, heart disease, kidney disease and physical activity.
+
+Both models scored on the same 74,243 new test rows:
+
+| Measure | New | Previous |
+|---|---|---|
+| AUROC | 0.796 (0.789 to 0.804) | 0.745 (0.737 to 0.753) |
+| Calibration error | 0.001 | 0.042 |
+| Sensitivity at medium | 0.85 | 0.90 |
+| Specificity at medium | 0.58 | 0.42 |
+| Share placed in high | 20% | 0% |
+
+- On the 2025 survey (354,950 rows, used for no choice) AUROC was 0.794.
+- Of test rows in each band, the share reporting a stroke was 1.1% (low), 5.0% (medium) and 12.4%
+  (high).
+- **Weak at young ages:** at 18-39 only 19% of people with a stroke reached medium.
+- The previous model's 0.817 came from a different, smaller dataset and is not comparable.
+- A high stroke band now triggers "see a doctor within about a week" for about 1 in 5 people in the
+  data. See open question 4.
 
 ## Verification run
 
 | Check | Result |
 |---|---|
-| Python tests, with Firebase Auth and Firestore emulators | 219 passed, in a clean copy |
+| Python tests, with Firebase Auth and Firestore emulators (2026-11-29) | 229 passed |
 | Lint (`ruff`) and web type-check and build | Passed |
-| Clean copy: fresh installs, audit, split | Passed; all five splits identical |
-| Browser walk-through (headless Chromium, emulators) | 12 steps passed, no console errors |
+| Clean copy: fresh installs, audit, split (2026-11-28, before the stroke change) | Passed; all five splits identical |
+| Browser walk-through (Chrome, sign-in off, 2026-11-29) | Passed, desktop and phone widths, no console errors |
 | Gemma 4 E4B reports on 8 synthetic profiles | All 8 passed the checker, about 15 to 40 s each when loaded |
 
 ## Acceptance checks (spec section 22)
@@ -38,7 +63,7 @@ disease logistic regression alone. Only stroke mixes both.
 | Audit, role and reason per dataset; synthetic flags raised | Pass | Two supplied files rejected |
 | Form derived from training data, about 25 fields or fewer | Pass with deviation | 27 fields (decision F2) |
 | 80:20, stratified, group-safe, deterministic, IDs saved | Pass | |
-| Test data never used for fitting or choices; automated guard | Pass with disclosures | Source choice and the file audit looked at whole files before the split (D10). A second evaluation run redrew plots; metrics identical |
+| Test data never used for fitting or choices; automated guard | Pass with disclosures | Source choice and the file audit looked at whole files before the split (D10). A second evaluation run redrew plots; metrics identical. Stroke choices (F9, F10, M10, M12) were made before its new test set was opened |
 | Leakage test for all five models | Pass | |
 | Metrics with intervals, calibration plots, ECE | Pass | |
 | All fallback paths | Pass | |

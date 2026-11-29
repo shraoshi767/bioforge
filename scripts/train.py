@@ -96,7 +96,7 @@ def tune_lr(X, y, splits):
     return best[2], best[3], len(grid)
 
 
-def tune_lgbm(X, y, splits, role: str, trials: int):
+def tune_lgbm(X, y, splits, role: str, trials: int, monotone: dict | None = None):
     cfg = config("training")["lightgbm"]
     space = {k: list(v) for k, v in cfg["space"].items()}
     if role == "moderate_confidence":
@@ -109,8 +109,14 @@ def tune_lgbm(X, y, splits, role: str, trials: int):
     max_leaf_floor = max(space["min_child_samples"][0] + 1, int(len(y) * 0.8 * 0.85 / 8))
     space["min_child_samples"][1] = min(space["min_child_samples"][1], max_leaf_floor)
 
+    fixed = {}
+    if monotone:
+        fixed = {"monotone_constraints": [int(monotone.get(c, 0)) for c in columns],
+                 "monotone_constraints_method": "advanced"}
+
     def params_of(trial):
         return {
+            **fixed,
             "n_estimators": cfg["n_estimators_max"],
             "num_leaves": trial.suggest_int("num_leaves", *space["num_leaves"]),
             "max_depth": trial.suggest_int("max_depth", *space["max_depth"]),
@@ -173,7 +179,8 @@ def train_disease(disease: str, directory: Path, trials: int) -> dict:
     print(f"[{disease}] LR tuned over {lr_configs} configs: {lr_params}", flush=True)
     use_lgbm = role != "low_confidence"
     if use_lgbm:
-        lgbm_params, lgbm_oof = tune_lgbm(X, y, splits, role, trials)
+        monotone = settings["lightgbm"].get("monotone", {}).get(disease)
+        lgbm_params, lgbm_oof = tune_lgbm(X, y, splits, role, trials, monotone)
         print(f"[{disease}] LightGBM tuned over {trials} trials", flush=True)
         blend = choose_blend(lr_oof, lgbm_oof, y, settings["blend"]["step"])
     else:
@@ -187,7 +194,8 @@ def train_disease(disease: str, directory: Path, trials: int) -> dict:
                    "lgbm_only": fit_calibrator(lgbm_oof, y, below)}
     calibrated = apply_calibrator(calibrators["blend" if use_lgbm else "lr_only"],
                                   blend_oof if use_lgbm else lr_oof)
-    bands = derive_bands(calibrated, y)
+    relative = settings["bands"].get("relative_high", {}).get(disease)
+    bands = derive_bands(calibrated, y, relative_high=relative)
 
     lr = fit_lr(make_lr_pipeline(columns, **lr_params), X, y)
     lgbm = LGBMModel(columns, lgbm_params).fit(X, y) if use_lgbm else None
@@ -214,6 +222,9 @@ def train_disease(disease: str, directory: Path, trials: int) -> dict:
     transforms = {}
     if label["loader"] == "brfss":
         transforms = {c: t for c, t in (("age", "brfss_age"), ("bmi", "round")) if c in columns}
+    elif label["loader"] == "brfss_annual" and "age" in columns:
+        # Annual files give age in bands but BMI to two decimals.
+        transforms = {"age": "brfss_age"}
 
     model = {
         "disease": disease,

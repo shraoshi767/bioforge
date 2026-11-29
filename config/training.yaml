@@ -41,6 +41,17 @@ lightgbm:
   moderate_caps:
     num_leaves: 8
     learning_rate: 0.03
+  # Direction a LightGBM input is allowed to move the estimate: 1 never lowers it as the value
+  # rises, -1 never raises it. Inputs not listed are free (owner request: no backwards answers).
+  monotone:
+    stroke:
+      age: 1
+      known_high_bp: 1
+      known_high_cholesterol: 1
+      known_diabetes: 1
+      known_heart_disease: 1
+      known_ckd: 1
+      physically_active: -1
 blend:
   step: 0.05
 calibration:
@@ -53,6 +64,10 @@ bands:
   conflict_ppv_multiplier: 1.5
   conflict_ppv_cap: 0.90
   min_flagged_for_ppv: 20
+  # Rare conditions where half of those flagged can never be positive. High then means the
+  # flagged group has at least this many times the average rate (owner decision, M7).
+  relative_high:
+    stroke: 3.0
 evaluation:
   bootstrap_resamples: 1000
   ece_bins: 10

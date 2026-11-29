@@ -27,9 +27,12 @@ export default function HowToRead() {
         <dd>A larger share of people in the data with answers like these had the condition.</dd>
       </dl>
       <p>
-        Bands compare you with the people in the data. For several conditions that data comes from
-        the United States, one comes from an undisclosed source, and the kidney data comes from a
-        single hospital in India.
+        Stroke is rare, so its bands are relative: High means a group in which strokes were at
+        least three times as common as average. Most people in that group had not had one.
+      </p>
+      <p>
+        Bands compare you with the people in the data. For four conditions that data comes from
+        surveys in the United States, and the kidney data comes from a single hospital in India.
       </p>
       <h2>Doctor-visit advice</h2>
       <p>

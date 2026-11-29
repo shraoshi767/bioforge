@@ -17,9 +17,12 @@ Each item states the default in use until it is answered.
    **Recommendation:** when height and weight are entered, let the BMI rules alone set the level
    for obesity.
 3. **Younger people are often missed.** At the medium threshold, test sensitivity at ages 18-39
-   was 0.34 for hypertension and 0.42 for diabetes; for stroke at 40-59 it was 0.46. Should
+   was 0.34 for hypertension and 0.42 for diabetes, and 0.19 for stroke. Should
    thresholds differ by age, or should this stay a stated limitation? *Default:* limitation.
-4. **Stroke high band** is empty: no estimate reaches it. *Default:* kept, and reported.
+4. **Stroke high band** is now relative (decision M10): about 1 in 5 people in the data reach it,
+   and about 1 in 8 of them report a stroke. Any high band means "see a doctor within about a
+   week". Should a relative high lead to a less urgent visit? Should a clinician set what High
+   means? *Default:* the spec's rule applies unchanged.
 
 **Before any real use:** the app no longer asks about sudden emergency symptoms (decision A11).
 How should it warn someone with chest pain or stroke signs?
@@ -29,15 +32,15 @@ How should it warn someone with chest pain or stroke signs?
 5. The kidney comparison group is unrepresentative (see above). Can a community-based Indian
    kidney dataset be obtained?
 6. **Obesity** uses an interim US source. Apply for NFHS-5 (registration with the DHS Program).
-7. **Stroke source** is undisclosed and BMI is missing unevenly. *Default:* prototype-grade.
+7. **Stroke** uses US self-reported data about past strokes (decision D11). Can a dataset that
+   follows Indian adults forward until a first stroke be obtained?
 8. **Hypertension and diabetes** use US self-reported data. Can an Indian source with measured
    blood pressure and glucose be obtained?
 9. The BRFSS column meanings and the CC licence terms of the Kaggle extracts need checking against
    the original documentation. *Default:* commonly published meanings.
 10. The three `share.google` links and the Kaggle page could not be read. Are the four files in the
    folder the ones you meant?
-11. Stroke `avg_glucose_level`: fasting, random or average? CKD `bp`: systolic or diastolic?
-   *Default:* excluded from models.
+11. CKD `bp`: systolic or diastolic? *Default:* excluded from the model.
 
 ## Form
 

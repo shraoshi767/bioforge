@@ -16,6 +16,9 @@ default chosen during the build and open to change.
 | D7 | Adults only (18+). Stroke: one "Other" sex row removed | The app is for adults; one row cannot be stratified |
 | D8 | UCI rows with doubled commas are repaired by dropping the empty token | Otherwise columns shift; counted in the audit |
 | D9 | Stroke `avg_glucose_level` and CKD `bp` are not model inputs | Measurement type is undefined (spec 6.4) |
+| D11 | **2026-11-29, user asked for a better stroke model:** the Kaggle stroke file is withdrawn and stroke uses the CDC BRFSS 2023 annual file | A 2026 audit (Gibson et al., BMC Medicine, doi 10.1186/s12916-026-04981-y, read as the medRxiv preprint) could not establish where the Kaggle data came from; it had 198 training positives. This replaces D9 for stroke, and the stroke part of D7 |
+| D12 | Stroke codes: pregnancy-only and borderline blood pressure and diabetes answers count as no; "don't know" and "refused" become missing, and such stroke answers are removed. Survey weights are not applied | Matches the survey's own yes definitions; same unweighted approach as the other models |
+| D13 | BRFSS 2025 is used only to check the frozen stroke model | 2024 did not ask about blood pressure or cholesterol |
 | D10 | Before the split existed, quick cross-validated checks ran on **whole files** to judge data quality and choose sources | Disclosed because it touched rows that later became test rows. No tuning or feature choice used those results |
 
 ## Features and form
@@ -23,6 +26,8 @@ default chosen during the build and open to change.
 | # | Decision | Why |
 |---|---|---|
 | F1 | Features whose missing rate differs between classes by more than 10 points are excluded | A blank would reveal the label (UCI CKD laboratory values; stroke BMI) |
+| F9 | **User:** stroke leaves out self-rated health, walking difficulty and unwell days | Likely after-effects of a stroke. In a check on 2015 survey training rows they raised AUROC from about 0.80 to 0.83 |
+| F10 | Heavy drinking is excluded from the stroke model (found by checking answers one at a time, before the test set was opened) | In the first trained model "yes" never raised the estimate and often lowered it, consistent with people cutting down after a stroke. It added almost nothing (AUROC 0.0002) |
 | F2 | Form limit set to 27 ("about 25") | At 25, smoking and heart disease were cut, leaving the stroke model with age and blood pressure only |
 | F3 | Kept features are added back when the reduced set is worse than the full set | Correlated features can each look unnecessary |
 | F4 | Socio-demographic and healthcare-access columns stay out | No gain of 0.01 AUROC (see INPUT_DECISION.md); access columns reflect detection |
@@ -41,6 +46,9 @@ default chosen during the build and open to change.
 | M4 | If the high threshold is not above medium, the PPV target rises to min(0.9, max(0.5, 1.5 x base rate)) | Common conditions meet PPV 0.5 trivially |
 | M5 | No prior-shift correction | No verified Indian prevalence figure |
 | M6 | `prototype_only`: obesity (interim source), stroke (undisclosed source), CKD (unrepresentative comparison group), and any model with AUROC above 0.95 | Spec 7.4 and 9.2 |
+| M10 | **User:** stroke's High band is relative: the lowest threshold above medium whose flagged group has at least 3 times the average stroke rate (`bands.relative_high`). A deviation from spec 11.1 | Stroke is too rare for half of any flagged group to have had one, so the High band was always empty. Shown in the app as "relative bands only" |
+| M11 | Stroke is no longer `prototype_only` (changes M6) | The source is now an official, documented survey. The non-Indian and relative-band caveats remain |
+| M12 | Stroke's LightGBM is constrained so that older age or a reported risk factor never lowers the estimate, and being active never raises it (`lightgbm.monotone`) | Without it, answering yes to high cholesterol lowered some estimates by up to 6.6 points. Chosen on training data, before the test set was opened. BMI and smoking are unconstrained |
 | M7 | LightGBM fills a gap with the training median only for columns that had no gaps in training | Otherwise LightGBM silently treats the gap as zero |
 | M8 | Calibrators and stacker are stored as plain numbers | They load under any library version |
 | M9 | CKD random glucose removed from the model after a profile check on the first bundle (before any test-set evaluation) | With the sugar value blank, an all-healthy answer set scored 0.58 ("high"); with a value of 90, 0.06. Both pipelines had learned the blank. Glucose still drives the rules |

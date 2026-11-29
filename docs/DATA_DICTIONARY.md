@@ -21,6 +21,7 @@
 | known_high_cholesterol | binary |  |  |  |
 | known_diabetes | binary |  |  |  |
 | known_heart_disease | binary |  |  |  |
+| known_ckd | binary |  |  |  |
 | previous_stroke | binary |  |  |  |
 | poor_appetite | binary |  |  |  |
 | pedal_edema | binary |  |  |  |

@@ -126,6 +126,7 @@ FEATURES = {
     "difficulty_walking": 0.0, "known_high_cholesterol": None, "previous_stroke": 0.0,
     "known_high_bp": 0.0, "known_diabetes": 0.0, "known_heart_disease": 0.0,
     "smoking_status": "never", "ever_smoked": 0.0, "poor_appetite": 0.0, "pedal_edema": 0.0,
+    "known_ckd": 0.0,
 }
 
 

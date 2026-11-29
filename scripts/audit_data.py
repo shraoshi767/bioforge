@@ -12,7 +12,12 @@ import pandas as pd  # noqa: E402
 from sklearn.metrics import roc_auc_score  # noqa: E402
 
 from src.common import DISEASES, DOCS_DIR, RAW_DIR, ROOT, config, file_sha256  # noqa: E402
-from src.data.loaders import load_harmonised, read_uci_ckd  # noqa: E402
+from src.data.loaders import (  # noqa: E402
+    column_names,
+    load_harmonised,
+    read_columns,
+    read_uci_ckd,
+)
 
 ANSWERS = "User decision, 2026-11-28"
 
@@ -36,12 +41,17 @@ BRFSS_MAP = [
     ("Diabetes_012", "known_diabetes", "0/1/2", "1 if value is 2"),
 ]
 STROKE_MAP = [
-    ("age", "age", "years (decimals for infants)", "adults only"),
-    ("gender", "sex", "text", "lower case; 'Other' removed"),
-    ("bmi", "bmi", "kg/m2 (assumed)", "N/A to missing"),
-    ("smoking_status", "smoking_status", "text", "never/former/current; Unknown to missing"),
-    ("hypertension", "known_high_bp", "0/1", "none"),
-    ("heart_disease", "known_heart_disease", "0/1", "none"),
+    ("_AGEG5YR", "age", "band code 1-13", "band midpoint in years; 14 to missing"),
+    ("_SEX", "sex", "1/2", "male/female"),
+    ("_BMI5", "bmi", "kg/m2 x 100", "divided by 100"),
+    ("BPHIGH6", "known_high_bp", "1-4", "1 = yes; 2, 3, 4 = no; others missing"),
+    ("TOLDHI3", "known_high_cholesterol", "1/2", "others and not asked to missing"),
+    ("DIABETE4", "known_diabetes", "1-4", "1 = yes; 2, 3, 4 = no; others missing"),
+    ("_MICHD", "known_heart_disease", "1/2", "heart attack or coronary disease"),
+    ("CHCKDNY2", "known_ckd", "1/2", "others to missing"),
+    ("_SMOKER3", "smoking_status", "1-4", "1, 2 current; 3 former; 4 never; 9 missing"),
+    ("_RFDRHV8", "heavy_alcohol", "1/2", "2 = yes; 9 missing (_RFDRHV9 in 2025)"),
+    ("_TOTINDA", "physically_active", "1/2", "1 = yes; 9 missing"),
 ]
 CKD_MAP = [
     ("age", "age", "years", "adults only"),
@@ -78,8 +88,20 @@ FILES = {
         source="UCI 'Estimation of obesity levels'", label="NObeyesdad", used=False,
         note=f"{ANSWERS}: not used. BRFSS is used instead."),
     ("stroke", "healthcare-dataset-stroke-data.csv"): dict(
-        population="Unknown", year="Unknown", used=True, mapping=STROKE_MAP,
-        source="Kaggle 'Stroke Prediction Dataset'; original source not disclosed", label="stroke"),
+        population="Unknown", year="Unknown", used=False,
+        source="Kaggle 'Stroke Prediction Dataset'; original source not disclosed", label="stroke",
+        note="Withdrawn. Gibson et al., 'Evidence of unreliable data and poor data provenance in "
+        "clinical prediction model research and clinical practice' (BMC Medicine 2026, "
+        "doi 10.1186/s12916-026-04981-y; read as medRxiv preprint 10.64898/2026.02.24.26347028) "
+        "scored it 0 of 9 on provenance and reported irregular values. Replaced by BRFSS 2023."),
+    ("stroke", "LLCP2023.XPT"): dict(
+        population="United States adults", year="2023", used=True, mapping=STROKE_MAP,
+        source="CDC BRFSS 2023 annual public-use file, downloaded from cdc.gov",
+        label="CVDSTRK3"),
+    ("stroke", "LLCP2025.XPT"): dict(
+        population="United States adults", year="2025", used=False,
+        source="CDC BRFSS 2025 annual public-use file, downloaded from cdc.gov", label="CVDSTRK3",
+        note="Never used for training or choices. Only a later-year check of the frozen model."),
     ("ckd", "BD-KDD Dataset.csv"): dict(
         population="Unknown", year="Unknown", source="Supplied by user; no documentation",
         label="Class", used=False, note=f"{ANSWERS}: replaced by the UCI Indian CKD dataset."),
@@ -111,6 +133,14 @@ def read_raw(path: Path) -> tuple[pd.DataFrame, str]:
     return pd.read_csv(path, na_values=["N/A"]), "CSV"
 
 
+def read_survey(path: Path) -> tuple[pd.DataFrame, str, int]:
+    """Only the mapped columns of an annual survey file, and how many columns it has."""
+    names = column_names(path)
+    wanted = {"CVDSTRK3", "_RFDRHV9", *(raw for raw, *_ in STROKE_MAP)}
+    frame = read_columns(path, [n for n in names if n in wanted])
+    return frame, "SAS transport (mapped columns only)", len(names)
+
+
 def binary_label(frame: pd.DataFrame, disease: str, label: str) -> pd.Series:
     values = frame[label]
     if label == "BMI":
@@ -119,6 +149,8 @@ def binary_label(frame: pd.DataFrame, disease: str, label: str) -> pd.Series:
         return (values == 2).astype(int)
     if label == "class":
         return (values == "ckd").astype(int)
+    if label == "CVDSTRK3":
+        return (values == 1).astype(int)
     if label == "NObeyesdad":
         return values.str.startswith("Obesity").astype(int)
     return values.astype(int)
@@ -140,6 +172,13 @@ def separability(frame: pd.DataFrame, y: pd.Series, label: str) -> pd.Series:
 def suspicion_flags(frame: pd.DataFrame, y: pd.Series, name: str, label: str) -> list[str]:
     flags = []
     duplicates = int(frame.duplicated().sum())
+    if name.endswith(".XPT"):
+        return [
+            "Self-reported telephone survey; 'ever told' answers, not a clinical record.",
+            "Survey weights are not applied.",
+            "Unknown, refused and blank label answers count as negative in the raw counts above "
+            "and are removed during harmonisation.",
+        ]
     if duplicates:
         flags.append(f"{duplicates} exact duplicate rows ({duplicates / len(frame):.1%})")
     aucs = separability(frame, y, label)
@@ -204,7 +243,11 @@ def audit_file(disease: str, path: Path) -> tuple[str, dict]:
     meta = FILES.get((disease, path.name))
     if meta is None:
         raise SystemExit(f"Unregistered file {path}. Add it to FILES in scripts/audit_data.py.")
-    frame, fmt = read_raw(path)
+    if path.suffix.lower() == ".xpt":
+        frame, fmt, width = read_survey(path)
+    else:
+        frame, fmt = read_raw(path)
+        width = frame.shape[1]
     y = binary_label(frame, disease, meta["label"])
     harmonised = load_harmonised(disease) if meta["used"] else None
     positives = harmonised.notes["positives"] if harmonised else int(y.sum())
@@ -213,22 +256,26 @@ def audit_file(disease: str, path: Path) -> tuple[str, dict]:
     lines = [f"### {disease} — `{path.name}`", ""]
     facts = [
         ("Path", str(path.relative_to(ROOT))), ("Format", fmt), ("Rows", len(frame)),
-        ("Columns", frame.shape[1]), ("SHA-256", file_sha256(path)),
+        ("Columns", width), ("SHA-256", file_sha256(path)),
         ("Source", meta["source"]), ("Population", meta["population"]), ("Year", meta["year"]),
         ("Label column", meta["label"]),
         ("Raw positives / negatives", f"{int(y.sum())} / {int((y == 0).sum())}"),
         ("Raw prevalence", f"{y.mean():.2%}"),
-        ("Exact duplicate rows", int(frame.duplicated().sum())),
+        ("Exact duplicate rows",
+         "not meaningful (no respondent id read)" if path.suffix.lower() == ".xpt"
+         else int(frame.duplicated().sum())),
         ("**Role**", f"**{role}**"), ("Reason", reason),
     ]
     if meta.get("note"):
         facts.append(("Note", meta["note"]))
-    age_column = next((c for c in ("age", "Age") if c in frame.columns), None)
+    age_column = next((c for c in ("age", "Age", "_AGEG5YR") if c in frame.columns), None)
     if age_column:
-        unit = "band code 1-13" if "BRFSS" in path.name else "years"
+        banded = "BRFSS" in path.name or age_column == "_AGEG5YR"
+        unit = "band code, 14 = unknown" if banded else "years"
         span = f"{frame[age_column].min()} to {frame[age_column].max()}"
         facts.append(("Age range", f"{span} ({unit})"))
-    sex_column = next((c for c in ("gender", "Gender", "Sex") if c in frame.columns), None)
+    sex_column = next(
+        (c for c in ("gender", "Gender", "Sex", "_SEX") if c in frame.columns), None)
     facts.append(("Sex split", frame[sex_column].value_counts().to_dict() if sex_column else
                   "not recorded in this dataset"))
     lines += [md_table(pd.DataFrame(facts, columns=["Item", "Value"])), ""]
@@ -285,7 +332,7 @@ def main() -> None:
     sections, summaries = [], []
     for disease in DISEASES:
         for path in sorted((RAW_DIR / disease).iterdir()):
-            if path.suffix.lower() not in (".csv", ".arff"):
+            if path.suffix.lower() not in (".csv", ".arff", ".xpt"):
                 continue
             text, summary = audit_file(disease, path)
             sections.append(text)
@@ -297,9 +344,10 @@ def main() -> None:
         "## Summary", "", md_table(pd.DataFrame(summaries)), "",
         "Read this before trusting any model:", "",
         "- Three diseases (hypertension, diabetes, obesity) come from one US survey file.",
+        "- Stroke comes from the CDC's 2023 annual survey file (also United States).",
         "- Only the kidney data is Indian, and it is a small hospital sample.",
-        "- Two supplied files are not used: the BD-KDD kidney file (no signal) and the "
-        "obesity file (mostly synthetic).",
+        "- Supplied files not used: the BD-KDD kidney file (no signal), the obesity file "
+        "(mostly synthetic) and the Kaggle stroke file (provenance could not be established).",
         "- The Kaggle and share.google links given with the request could not be read "
         "automatically; the audit describes the files actually present.", "",
         "## Files", "",

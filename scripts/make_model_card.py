@@ -8,7 +8,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.common import DISEASE_NAMES, DISEASES, DOCS_DIR, REPORTS_DIR, config  # noqa: E402
+from src.common import (  # noqa: E402
+    ARTIFACTS_DIR,
+    DISEASE_NAMES,
+    DISEASES,
+    DOCS_DIR,
+    REPORTS_DIR,
+    config,
+)
 from src.models.bundle import load_bundle  # noqa: E402
 
 FLAG_TEXT = {
@@ -33,10 +40,18 @@ FAILURES = {
         "No glucose or HbA1c input: entered values act only through rules.",
     ],
     "stroke": [
-        "Almost all signal is age; younger people will rarely leave the low band.",
-        "The high band is close to empty because the condition is rare in the data.",
-        "The label does not say when the stroke happened, so inputs may reflect life after it.",
-        "BMI is excluded because it was missing far more often in stroke rows.",
+        "The label is a survey answer about a past stroke. The model compares people with "
+        "stroke survivors and does not forecast a first stroke.",
+        "People who live in care homes or could not answer a telephone survey are missing, "
+        "including many with severe stroke.",
+        "Answers such as high blood pressure, smoking or activity may have changed after the "
+        "stroke.",
+        "Self-rated health, walking difficulty and unwell days are left out on purpose because "
+        "they are likely after-effects; including them would raise the score.",
+        "No measured blood pressure, glucose, cholesterol, heart rhythm or family history. "
+        "Entered readings act only through rules.",
+        "Stroke is rare: most people in the medium band, and most in the high band, have not "
+        "had one.",
     ],
     "obesity": [
         "Without height, weight or waist the model is weak. When a person gives height and "
@@ -71,11 +86,57 @@ def table(header: list[str], rows: list[list]) -> list[str]:
     return out
 
 
+def same_model(disease: str, evaluated: str, current: str) -> bool:
+    """A report still applies if a later bundle carries the identical model unchanged."""
+    if evaluated == current:
+        return True
+    files = [ARTIFACTS_DIR / v / disease / "model.json" for v in (evaluated, current)]
+    return all(f.exists() for f in files) and files[0].read_bytes() == files[1].read_bytes()
+
+
+def comparison_lines(disease: str) -> list[str]:
+    """Old-against-new and later-year results, where evaluate.py recorded them."""
+    path = REPORTS_DIR / disease / "comparison.json"
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text())
+    lines: list[str] = []
+    keys = [("AUROC", "auroc"), ("Brier", "brier"), ("ECE", "ece"),
+            ("Sensitivity at medium", "medium_sensitivity"),
+            ("Specificity at medium", "medium_specificity"),
+            ("PPV at medium", "medium_ppv"), ("PPV at high", "high_ppv"),
+            ("Share flagged high", "high_flagged_share")]
+    old = data.get("previous_model")
+    if old:
+        lines += [
+            "", f"**Against the previous model** (bundle `{old['previous_bundle']}`), both on "
+            f"the same {old['rows']} new test rows ({old['positives']} positives). Each model "
+            "uses its own thresholds. The previous model was calibrated to a dataset with a "
+            "different stroke rate, which affects its Brier score and calibration.", "",
+        ]
+        lines += table(["Metric", "New", "Previous"], [
+            [title, fmt(old["new"]["metrics"][k]), fmt(old["previous"]["metrics"][k])]
+            for title, k in keys])
+        diff = old["new_minus_previous"]
+        lines += ["", f"New minus previous, paired bootstrap: AUROC {fmt(diff['auroc'])} "
+                  f"(positive favours new); Brier {fmt(diff['brier'], 4)} (negative favours "
+                  "new)."]
+    later = data.get("later_year")
+    if later:
+        lines += [
+            "", f"**Later survey year** (`{later['file']}`, {later['rows']} rows, "
+            f"{later['positives']} positives; not used for any choice).", "",
+        ]
+        lines += table(["Metric", "Value"],
+                       [[title, fmt(later["metrics"][k])] for title, k in keys])
+    return lines
+
+
 def section(disease: str, bundle) -> list[str]:
     s = bundle.diseases[disease].settings
     label = config("labels")[disease]
     report = json.loads((REPORTS_DIR / disease / "test_metrics.json").read_text())
-    if report["bundle_version"] != bundle.version:
+    if not same_model(disease, report["bundle_version"], bundle.version):
         raise SystemExit(f"{disease}: report is for bundle {report['bundle_version']}")
     names = {"lr": "Logistic regression", "lgbm": "LightGBM", "blend": "Blend"}
     models = report["models"]
@@ -105,7 +166,7 @@ def section(disease: str, bundle) -> list[str]:
     lines += [
         f"- **Inputs (required):** {', '.join(s['required'])}",
         f"- **Inputs (optional):** {', '.join(s['optional']) or 'none'}",
-        f"- **Excluded as label-defining:** "
+        f"- **Excluded (label-defining or misleading):** "
         f"{', '.join(config('features')['excluded_from_model'][disease])}",
         f"- **Combination:** {blend_text}. Calibration: "
         f"{s['calibrators']['blend']['method']}.",
@@ -162,6 +223,7 @@ def section(disease: str, bundle) -> list[str]:
             rows.append([group["group"], group["n"], group["positives"], group["note"], "", "", ""])
     lines += table(["Group", "n", "Positives", "AUROC", "Brier", "Sensitivity",
                     "Mean predicted / observed"], rows)
+    lines += comparison_lines(disease)
     lines += ["", "**Largest logistic regression coefficients** (standardised inputs)", ""]
     top = sorted(s["lr_coefficients"].items(), key=lambda kv: -abs(kv[1]))[:8]
     lines += table(["Input", "Coefficient"], [[k, f"{v:+.3f}"] for k, v in top])

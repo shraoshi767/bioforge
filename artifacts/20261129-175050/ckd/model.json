@@ -1,0 +1,131 @@
+{
+  "disease": "ckd",
+  "columns": [
+    "known_high_bp",
+    "known_diabetes",
+    "poor_appetite",
+    "pedal_edema",
+    "known_anemia"
+  ],
+  "required": [
+    "known_high_bp",
+    "known_diabetes",
+    "poor_appetite",
+    "pedal_edema"
+  ],
+  "optional": [
+    "known_anemia"
+  ],
+  "categorical": [],
+  "categories": {},
+  "transforms": {},
+  "blend": {
+    "method": "weighted",
+    "weight": 0.0,
+    "scores": {
+      "oof_brier_lr": 0.0641023658254278,
+      "oof_brier_lgbm": 0.09048880082956244,
+      "oof_brier_weighted": 0.06410237,
+      "oof_brier_stack": 0.06519284807868769
+    }
+  },
+  "calibrators": {
+    "blend": {
+      "method": "platt",
+      "a": 1.2582820860824526,
+      "b": 0.39711021214334724
+    },
+    "lr_only": {
+      "method": "platt",
+      "a": 1.2582820860824526,
+      "b": 0.39711021214334724
+    },
+    "lgbm_only": {
+      "method": "platt",
+      "a": 4.799256937130008,
+      "b": 3.466811568697678
+    }
+  },
+  "bands": {
+    "medium": 0.5,
+    "high": 0.9828376711511567,
+    "high_rule": "conflict rule: lowest threshold above medium with OOF PPV >= 0.90",
+    "oof_sensitivity_at_medium": 0.8770053475935828,
+    "oof_ppv_at_medium": 1.0,
+    "oof_sensitivity_at_high": 0.8770053475935828,
+    "oof_ppv_at_high": 1.0,
+    "oof_share": {
+      "low": 0.4605263157894737,
+      "medium": 0.0,
+      "high": 0.5394736842105263
+    },
+    "notes": [
+      "The sensitivity rule gave a medium threshold of 0.9944. It is capped at 0.5 so nobody with an estimated probability of 0.5 or more is called low.",
+      "PPV >= 0.5 gave a high threshold (0.1346) not above the medium threshold (0.5000) because the condition is common (base rate 0.62). Raised the PPV target to 0.90.",
+      "The medium band holds under 1 percent of people (0.00%)."
+    ]
+  },
+  "lr_params": {
+    "C": 10.0,
+    "class_weight": null,
+    "l1_ratio": 0.0
+  },
+  "lgbm_params": {
+    "n_estimators": 256,
+    "num_leaves": 6,
+    "max_depth": 5,
+    "learning_rate": 0.016382246389700292,
+    "min_child_samples": 20,
+    "subsample": 0.9835647328642806,
+    "colsample_bytree": 0.9283307540221221,
+    "reg_alpha": 0.13762398920259222,
+    "reg_lambda": 0.4353192505243975,
+    "scale_pos_weight": 1.0,
+    "n_jobs": 2
+  },
+  "lr_coefficients": {
+    "known_high_bp": 2.9170084695266603,
+    "known_diabetes": 3.0612257843948303,
+    "poor_appetite": 2.2444534618028413,
+    "pedal_edema": 2.2672762530625397,
+    "known_anemia": 1.9953512239969784
+  },
+  "lr_intercept": 6.094742825187807,
+  "oof_metrics": {
+    "lr": {
+      "auroc": 0.9257735728323964,
+      "auprc": 0.9628334392659622,
+      "brier": 0.0641023658254278
+    },
+    "blend_calibrated": {
+      "auroc": 0.9257735728323964,
+      "auprc": 0.9628334392659622,
+      "brier": 0.06425657153860886
+    },
+    "lgbm": {
+      "auroc": 0.9208373326020384,
+      "auprc": 0.9584228314676302,
+      "brier": 0.09048880082956244
+    },
+    "blend": {
+      "auroc": 0.9257735728323964,
+      "auprc": 0.9628334392659622,
+      "brier": 0.0641023658254278
+    }
+  },
+  "flags": {
+    "prototype_only": true,
+    "population_caveat": false,
+    "prevalence_caveat": true,
+    "moderate_confidence": true,
+    "low_confidence": false,
+    "limited_model": false,
+    "suspected_leak": false
+  },
+  "role": "moderate_confidence",
+  "train_rows": 304,
+  "train_positives": 187,
+  "train_prevalence": 0.6151315789473685,
+  "dataset_file": "chronic_kidney_disease.arff",
+  "dataset_sha256": "0f3360c0e9239d3d211bfbbdedbe818e4569e6d7399e7398c9b464f6e8feeebe"
+}

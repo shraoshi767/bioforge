@@ -23,6 +23,7 @@ feature_inputs:
   known_high_bp: [diagnosed_conditions]
   known_diabetes: [diagnosed_conditions]
   previous_stroke: [diagnosed_conditions]
+  known_ckd: [diagnosed_conditions]
   random_glucose: [glucose, glucose_type]
 
 # Fields the safety rules and the known-condition policy need regardless of model value.
