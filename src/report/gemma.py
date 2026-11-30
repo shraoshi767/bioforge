@@ -144,7 +144,8 @@ class TransformersGenerator:
 
 
 def generator_from_env() -> Generator | None:
-    backend = os.getenv("GEMMA_BACKEND", "ollama").lower()
+    default_backend = "none" if os.getenv("VERCEL") == "1" else "ollama"
+    backend = os.getenv("GEMMA_BACKEND", default_backend).lower()
     if backend == "ollama":
         return OllamaGenerator(
             os.getenv("GEMMA_MODEL", "gemma4:e4b"),

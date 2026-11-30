@@ -134,6 +134,26 @@ disappears when you stop. After signing up with email, copy the verification lin
 terminal into your browser, then press "I have verified it". The Google button opens the
 emulator's pretend account chooser.
 
+## Deploying on Vercel
+
+The root `vercel.json` configures two services in one Vercel project: `web` serves the Vite app at
+`/`, and `app` serves the FastAPI API at `/api/*`. The browser calls the API through that public
+same-origin route; the static frontend cannot use runtime-only service bindings. No internal
+service bindings are needed unless a server-side service-to-service call is added later.
+
+In Vercel, configure the Firebase web settings (`VITE_FIREBASE_API_KEY`,
+`VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`) for the `web`
+service build, and set `VITE_USE_EMULATORS=false`. For the `app` service, set
+`FIREBASE_PROJECT_ID` and add a sensitive `FIREBASE_SERVICE_ACCOUNT_JSON` runtime variable
+containing the Firebase service-account JSON.
+Grant that account the Firebase Auth and Firestore permissions the app needs. The API derives its
+HTTPS CORS origin from Vercel's `VERCEL_URL` unless `FRONTEND_ORIGIN` is explicitly set.
+`APP_ENV` defaults to `production`; `GEMMA_BACKEND` defaults to `none` on Vercel, so reports use
+the built-in template unless an external report writer is configured.
+
+For local Vercel routing and service integration, install the Vercel CLI and run `vercel dev` from
+the repository root. Deployment still requires a Firebase project and valid service credentials.
+
 ## Tests
 
 ```sh

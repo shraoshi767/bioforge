@@ -100,6 +100,7 @@ def create_app(
     repository: Repository | None = None,
     auth_service: AuthService | None = None,
     assessor: Assessor | None = None,
+    root_path: str = "",
 ) -> FastAPI:
     seed_everything()
     settings = settings or load_settings()
@@ -110,6 +111,7 @@ def create_app(
         redoc_url=None,
         openapi_url="/openapi.json" if settings.local else None,
     )
+    app.root_path = root_path
     app.state.settings = settings
     app.state.repo = repository or _repository(settings)
     if not settings.auth_enabled:
@@ -436,11 +438,11 @@ def create_app(
     return app
 
 
-def app_factory() -> FastAPI:
+def app_factory(root_path: str = "") -> FastAPI:
     """For `uvicorn src.api.main:app_factory --factory`."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    app = create_app()
+    app = create_app(root_path=root_path)
     generator = app.state.assessor.generator
     if hasattr(generator, "warm_up"):
         threading.Thread(target=generator.warm_up, daemon=True).start()

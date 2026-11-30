@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from dataclasses import dataclass
@@ -41,8 +42,14 @@ def firebase_app(project_id: str) -> firebase_admin.App:
     except ValueError:
         pass
     emulator = os.getenv("FIREBASE_AUTH_EMULATOR_HOST") or os.getenv("FIRESTORE_EMULATOR_HOST")
+    service_account = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
     # Real projects use GOOGLE_APPLICATION_CREDENTIALS or the platform's default credentials.
-    credential = _EmulatorCredential() if emulator else credentials.ApplicationDefault()
+    if emulator:
+        credential = _EmulatorCredential()
+    elif service_account:
+        credential = credentials.Certificate(json.loads(service_account))
+    else:
+        credential = credentials.ApplicationDefault()
     return firebase_admin.initialize_app(credential, {"projectId": project_id}, name=name)
 
 

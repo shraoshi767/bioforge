@@ -4,6 +4,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
+from src.api import auth as auth_module
 from src.api.main import create_app
 from src.api.settings import (
     CONSENT_VERSION,
@@ -47,6 +48,12 @@ def test_every_route_is_either_public_or_covered_above(client):
 @pytest.mark.parametrize("path", ["/form-config", "/guidelines", "/health"])
 def test_public_endpoints(client, path):
     assert client.get(path).status_code == 200
+
+
+def test_api_serves_under_vercel_prefix(assessor, repo, fake_auth):
+    app = create_app(LOCAL, repo, fake_auth, assessor, root_path="/api")
+    with TestClient(app) as prefixed:
+        assert prefixed.get("/api/health").status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -301,6 +308,39 @@ def test_sign_in_is_on_unless_explicitly_off(client, monkeypatch):
         else:
             monkeypatch.setenv("AUTH_ENABLED", value)
         assert load_settings().auth_enabled is expected
+
+
+def test_vercel_url_supplies_production_frontend_origin(monkeypatch):
+    monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.setenv("VERCEL_URL", "bioforge-preview.vercel.app")
+    assert load_settings().frontend_origin == "https://bioforge-preview.vercel.app"
+
+
+def test_firebase_service_account_can_be_loaded_from_environment(monkeypatch):
+    expected_credential = object()
+    initialized = {}
+
+    def missing_app(_name):
+        raise ValueError("not initialized")
+
+    def initialize_app(credential, options, name):
+        initialized.update(credential=credential, options=options, name=name)
+        return object()
+
+    monkeypatch.delenv("FIREBASE_AUTH_EMULATOR_HOST", raising=False)
+    monkeypatch.delenv("FIRESTORE_EMULATOR_HOST", raising=False)
+    monkeypatch.setenv("FIREBASE_SERVICE_ACCOUNT_JSON", '{"type":"service_account"}')
+    monkeypatch.setattr(auth_module.firebase_admin, "get_app", missing_app)
+    monkeypatch.setattr(
+        auth_module.credentials, "Certificate", lambda data: expected_credential
+    )
+    monkeypatch.setattr(auth_module.firebase_admin, "initialize_app", initialize_app)
+
+    auth_module.firebase_app("test-project")
+
+    assert initialized["credential"] is expected_credential
+    assert initialized["options"] == {"projectId": "test-project"}
 
 
 def test_cors_only_for_the_frontend(client):

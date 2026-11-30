@@ -29,9 +29,11 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    vercel_url = os.getenv("VERCEL_URL")
     settings = Settings(
         app_env=os.getenv("APP_ENV") or "production",
-        frontend_origin=os.getenv("FRONTEND_ORIGIN") or "http://localhost:5173",
+        frontend_origin=os.getenv("FRONTEND_ORIGIN")
+        or (f"https://{vercel_url}" if vercel_url else "http://localhost:5173"),
         project_id=os.getenv("FIREBASE_PROJECT_ID") or "demo-risk-advisor",
         db_backend=os.getenv("DB_BACKEND") or "firestore",
         assess_rate_per_minute=int(os.getenv("ASSESS_RATE_PER_MINUTE") or 20),
