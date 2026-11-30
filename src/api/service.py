@@ -5,6 +5,8 @@ from __future__ import annotations
 from src.common import DISEASE_NAMES, DISEASES, config
 from src.data import units
 from src.explain.factors import Explainer
+from src.insights.consistency import consistency_warnings
+from src.insights.peer import peer_position
 from src.models.bundle import Bundle
 from src.models.scoring import Score, score_disease
 from src.report.data import build_report_data
@@ -93,7 +95,7 @@ class Assessor:
         flags = dict(item.settings["flags"]) if item else {}
         result = {
             "disease": disease, "name": DISEASE_NAMES[disease], "band": None, "probability": None,
-            "factors": [], "missing_fields": [], "message": None, "flags": flags,
+            "factors": [], "missing_fields": [], "message": None, "flags": flags, "peer": None,
             "prototype_only": flags.get("prototype_only", False),
             "population_caveat": flags.get("population_caveat", False),
         }
@@ -107,6 +109,8 @@ class Assessor:
                       band=score.band, probability=score.probability)
         if score.status == "ok":
             result["factors"] = self.explainer.explain(item, score, features)
+            result["peer"] = peer_position(
+                self.bundle.version, disease, score.probability, values)
         elif score.status == "insufficient_data":
             result["missing_fields"] = _missing_fields(score.missing_required)
             labels = "; ".join(f["label"] for f in result["missing_fields"])
@@ -200,9 +204,11 @@ class Assessor:
             advice.level, advice.level_text, advice.reasons, results, advice.suggested_checks,
             notes)
         report = write_report(data, self.generator)
-        return self._payload(advice, results, values, report, urgent=False, notes=notes)
+        return self._payload(advice, results, values, report, urgent=False, notes=notes,
+                             consistency=consistency_warnings(values))
 
-    def _payload(self, advice, results, values, report, urgent, notes, emergency=None) -> dict:
+    def _payload(self, advice, results, values, report, urgent, notes, emergency=None,
+                 consistency=None) -> dict:
         return {
             "model_bundle_version": self.bundle.version,
             "guideline_version": self.guideline_version,
@@ -218,6 +224,7 @@ class Assessor:
             "report": {"text": report["text"], "generator": report["generator"]},
             "disclaimer": config("guidelines")["report"]["disclaimer"],
             "emergency": emergency,
+            "consistency": consistency or [],
             "flags": {
                 "urgent": urgent,
                 "prototype_only": [r["disease"] for r in results if r["prototype_only"]],

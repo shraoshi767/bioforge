@@ -313,7 +313,11 @@ def build_response(assessor, values: dict, changes: dict) -> dict:
     return response
 
 
-def _biggest_shift_suggestions(assessor, values: dict, baseline: dict) -> list[dict]:
+def favourable_changes(values: dict, baseline: dict) -> list[tuple[dict, object]]:
+    """(lever, proposed value) pairs for answers that could move in the usual healthy direction.
+
+    Shared by the suggestions below and by the cross-condition summary in src/insights.
+    """
     cfg = config("whatif")
     levers = {item["id"]: item for item in cfg["levers"]}
     candidates = []
@@ -344,6 +348,12 @@ def _biggest_shift_suggestions(assessor, values: dict, baseline: dict) -> list[d
     ):
         if values.get(field) == current:
             candidates.append((levers[lever_id], proposed))
+    return candidates
+
+
+def _biggest_shift_suggestions(assessor, values: dict, baseline: dict) -> list[dict]:
+    cfg = config("whatif")
+    candidates = favourable_changes(values, baseline)
 
     baseline_results = {item["disease"]: item for item in baseline["results"]}
     proposals = []

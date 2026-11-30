@@ -86,6 +86,7 @@ Run from the project folder, in this order:
 .venv/bin/python scripts/train.py --disease all # model bundle in artifacts/
 .venv/bin/python scripts/evaluate.py            # ONE final test-set evaluation
 .venv/bin/python scripts/make_model_card.py
+.venv/bin/python scripts/build_peer_reference.py # peer percentiles (training rows only)
 ```
 
 The repository already contains the first run's reports, so reproducing the pipeline creates a

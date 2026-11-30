@@ -1,6 +1,9 @@
 import type { Ref } from 'react'
 import type { Assessment, DiseaseResult } from '../types'
+import Changes from './Changes'
+import ConsistencyWarnings from './ConsistencyWarnings'
 import EmergencyPanel from './EmergencyPanel'
+import Insights from './Insights'
 import Markdown from './Markdown'
 import RiskCircle from './RiskCircle'
 import WhatIf from './WhatIf'
@@ -51,6 +54,9 @@ function Card({ result }: { result: DiseaseResult }) {
         </div>
       </div>
       {result.message && <p>{result.message}</p>}
+      {result.status === 'ok' && result.peer && (
+        <p className="peer" title={result.peer.note ?? undefined}>{result.peer.sentence}</p>
+      )}
       {result.factors.length > 0 && (
         <>
           <p>Factors that contributed to this estimate:</p>
@@ -88,10 +94,12 @@ export default function Result({ assessment: a, headingRef, live = false }: {
           <ul>{a.overall_visit_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         </section>
       )}
+      <ConsistencyWarnings warnings={a.consistency} />
       {a.saved === false && a.not_saved_reason && (
         <p className="note">{NOT_SAVED[a.not_saved_reason]}</p>
       )}
       <p className="disclaimer"><strong>{a.disclaimer}</strong></p>
+      {a.id && !a.emergency && <Changes id={a.id} />}
       {a.results.length > 0 && (
         <>
           <h2>Your five conditions</h2>
@@ -104,6 +112,7 @@ export default function Result({ assessment: a, headingRef, live = false }: {
           {live && !a.emergency && a.results.some((result) => result.status === 'ok') && (
             <WhatIf assessment={a} />
           )}
+          {live && !a.emergency && <Insights assessment={a} />}
         </>
       )}
       {a.suggested_checks.length > 0 && (

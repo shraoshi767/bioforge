@@ -17,8 +17,9 @@ from tests.conftest import LOCAL, headers, profile
 
 PRIVATE = [
     ("get", "/me"), ("post", "/me/consent"), ("post", "/assess"), ("get", "/assessments"),
-    ("post", "/whatif"),
+    ("post", "/whatif"), ("post", "/insights"),
     ("get", "/assessments/" + "a" * 32), ("delete", "/assessments/" + "a" * 32),
+    ("get", "/assessments/" + "a" * 32 + "/changes"),
     ("get", "/me/prefill"), ("delete", "/me"),
 ]
 

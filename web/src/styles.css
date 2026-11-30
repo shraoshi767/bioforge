@@ -607,3 +607,19 @@ span.chip.level-emergency { background: var(--urgent); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Insight panels: next answers, shared levers, changes, consistency, peer */
+.insights-panel, .changes-panel, .consistency-panel { margin-top: 20px; }
+.insight-list { display: grid; gap: 12px; padding-left: 1.2rem; }
+.insight-list > li { padding: 12px 14px; border-radius: 1rem; background: rgba(255, 255, 255, 0.04); }
+.insight-list > li > p { margin: 8px 0 0; }
+.insight-list .chip { margin-right: 8px; }
+.lever-shifts { margin: 8px 0 0; padding-left: 1.2rem; color: var(--ink-2); }
+.changes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.changes-grid article { padding: 12px 14px; border-radius: 1rem; background: rgba(255, 255, 255, 0.04); min-width: 0; }
+.changes-grid article.band-changed { outline: 1px solid var(--ring-medium); }
+.changes-grid h3 { margin: 0 0 6px; }
+.changes-grid p { margin: 0 0 6px; }
+.consistency-panel { border-left: 3px solid var(--ring-medium); }
+.consistency-panel ul { padding-left: 1.2rem; }
+.peer { color: var(--ink-2); font-size: 0.92rem; }
