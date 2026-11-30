@@ -12,14 +12,11 @@ from src.models.scoring import Score, score_disease
 from src.report.data import build_report_data
 from src.report.gemma import Generator, write_report
 from src.rules import engine
+from src.rules.expressions import evaluate
 
 NOTE_ESTIMATE = (
     "These results estimate how closely your answers resemble people who already live with each "
     "condition. They are not a forecast."
-)
-NOTE_MEASURED_BMI = (
-    "Your entered height and weight give a BMI of {bmi}. This estimate does not use them, so "
-    "rely on the measured BMI over this band."
 )
 NOTE_ENTERED_VALUES = (
     "Your entered values for this are outside the usual range. This estimate does not use them, "
@@ -57,6 +54,34 @@ def derive_features(values: dict) -> tuple[dict, dict]:
         rule_values["egfr"] = round(
             units.egfr_ckd_epi_2021(creatinine, values["age"], values["sex"]), 1)
     return features, rule_values
+
+
+MEASURED_BMI = "measured_bmi"
+
+
+def measured_bmi_band(bmi: float) -> str:
+    """Band from the guideline BMI rules: high for the obesity range, medium for overweight."""
+    spec = config("guidelines")["measured_bmi"]
+    rules = {rule["id"]: rule for rule in config("guidelines")["rules"]}
+    context = {"bmi": bmi}
+    if evaluate(rules[spec["high_rule"]]["condition"], context):
+        return "high"
+    if evaluate(rules[spec["medium_rule"]]["condition"], context):
+        return "medium"
+    return "low"
+
+
+def uses_measured_bmi(disease: str, rule_values: dict) -> bool:
+    return disease == "obesity" and rule_values.get("bmi") is not None
+
+
+def measured_bmi_fields(rule_values: dict) -> dict:
+    """Result fields for obesity judged from measured BMI. There is no model probability."""
+    bmi = rule_values["bmi"]
+    band = measured_bmi_band(bmi)
+    message = config("guidelines")["measured_bmi"]["messages"][band].format(bmi=f"{bmi:.1f}")
+    return {"status": "ok", "scoring_path": MEASURED_BMI, "band": band, "probability": None,
+            "bmi": bmi, "message": message}
 
 
 def known_conditions(values: dict) -> set[str]:
@@ -104,6 +129,11 @@ class Assessor:
             key = "under_care_message" if treated else "told_untreated_message"
             result.update(status="under_care", scoring_path="none", message=messages[key])
             return result
+        _, rule_values = derive_features(values)
+        if uses_measured_bmi(disease, rule_values):
+            result.update(measured_bmi_fields(rule_values), flags={}, prototype_only=False,
+                          population_caveat=False)
+            return result
         score: Score = score_disease(item, features)
         result.update(status=score.status, scoring_path=score.scoring_path,
                       band=score.band, probability=score.probability)
@@ -142,6 +172,8 @@ class Assessor:
                 treated = disease in (values.get("treated_conditions") or [])
                 key = "under_care_message" if treated else "told_untreated_message"
                 result.update(status="under_care", message=messages[key])
+            elif uses_measured_bmi(disease, rule_values):
+                result.update(measured_bmi_fields(rule_values))
             else:
                 score: Score = score_disease(item, features)
                 result.update(
@@ -175,18 +207,18 @@ class Assessor:
     def assess(self, values: dict) -> dict:
         features, rule_values = derive_features(values)
         results = [self._disease_result(d, features, values) for d in DISEASES]
-        bands = {r["disease"]: r["band"] for r in results if r["status"] == "ok"}
+        # A measured BMI is not an estimate: its own rules give the reasons and the level.
+        bands = {r["disease"]: r["band"] for r in results
+                 if r["status"] == "ok" and r["scoring_path"] != MEASURED_BMI}
         advice = engine.advise(rule_values, bands, known_conditions(values))
         abnormal = {r["disease"] for r in config("guidelines")["rules"]
                     if r["id"] in advice.fired_rules}
         for result in results:
-            if result["status"] != "ok":
+            if result["status"] != "ok" or result["scoring_path"] == MEASURED_BMI:
                 continue
             # Body measures and lab values act through rules, so a band must not seem to
             # contradict them.
-            if result["disease"] == "obesity" and "bmi" in rule_values:
-                result["message"] = NOTE_MEASURED_BMI.format(bmi=rule_values["bmi"])
-            elif result["disease"] in abnormal:
+            if result["disease"] in abnormal:
                 result["message"] = NOTE_ENTERED_VALUES
         for result in results:
             result["unverified_guideline"] = result["disease"] in advice.unverified_diseases or any(

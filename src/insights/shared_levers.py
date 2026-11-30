@@ -23,7 +23,8 @@ def shared_levers(assessor, values: dict, baseline: dict | None = None) -> list[
     threshold = config("whatif")["limits"]["same_threshold_points"]
     baseline = baseline or assessor.score_only(values)
     base = {r["disease"]: r for r in baseline["results"]}
-    scored = [d for d in DISEASES if base[d]["status"] == "ok"]
+    scored = [d for d in DISEASES
+              if base[d]["status"] == "ok" and base[d]["probability"] is not None]
     if not scored:
         return []
 

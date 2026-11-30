@@ -46,6 +46,7 @@ export interface DiseaseResult {
   band: Band | null
   probability: number | null
   scoring_path: string
+  bmi?: number | null // set when obesity is judged from measured BMI (scoring_path measured_bmi)
   factors: { label: string; direction: 'raises' | 'lowers' }[]
   message: string | null
   flags: Record<string, boolean>

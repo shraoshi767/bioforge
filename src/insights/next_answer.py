@@ -56,7 +56,8 @@ def next_answers(assessor, values: dict, baseline: dict | None = None) -> list[d
         }))
 
     # 2. Blank optional answers that the scored models use.
-    scored = [d for d in DISEASES if results[d]["status"] == "ok"]
+    scored = [d for d in DISEASES
+              if results[d]["status"] == "ok" and results[d]["probability"] is not None]
     for name, spec in fields.items():
         if values.get(name) is not None or name in blocked:
             continue
@@ -69,7 +70,7 @@ def next_answers(assessor, values: dict, baseline: dict | None = None) -> list[d
             simulated = {r["disease"]: r for r in
                          assessor.score_only(apply_changes(values, {name: value}))["results"]}
             for d in users:
-                if simulated[d]["status"] == "ok":
+                if simulated[d]["status"] == "ok" and simulated[d]["probability"] is not None:
                     outcomes[d].append((simulated[d]["probability"], simulated[d]["band"]))
         best = None
         for d, points in outcomes.items():

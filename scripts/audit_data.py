@@ -70,6 +70,35 @@ CKD_MAP = [
     ("ane", "known_anemia", "yes/no", "1/0"),
 ]
 
+NHANES_MAP = [
+    ("RIDAGEYR", "age", "years, 80 = 80 or older", "none; model caps age at 80"),
+    ("RIAGENDR", "sex", "1/2", "male/female"),
+    ("BMXBMI", "bmi", "kg/m2, measured", "none"),
+    ("BPQ020", "known_high_bp", "1/2", "1 = yes; 7, 9 missing"),
+    ("BPQ080", "known_high_cholesterol", "1/2", "1 = yes; 7, 9 missing"),
+    ("DIQ010", "known_diabetes", "1-3", "1 = yes; 2, 3 (borderline) = no; 7, 9 missing"),
+    ("MCQ160B/C/D/E", "known_heart_disease", "1/2", "yes if heart failure, coronary disease, "
+     "angina or heart attack"),
+    ("MCQ160F", "previous_stroke", "1/2", "1 = yes"),
+    ("SMQ020, SMQ040", "smoking_status, ever_smoked", "1/2; 1-3", "under 100 cigarettes = never; "
+     "smokes every or some days = current; not at all = former"),
+    ("HSD010", "general_health", "1-5", "1 excellent, 5 poor; not asked in 2021-2023"),
+    ("PAQ635/650/665", "physically_active", "1/2", "yes if walks or cycles, or does vigorous or "
+     "moderate recreational activity; not asked this way in 2021-2023"),
+    ("LBXSCR, RIDAGEYR, RIAGENDR", "label", "mg/dL", "eGFR by CKD-EPI 2021"),
+    ("URXUMA / URXUCR", "label", "mg/L, mg/dL", "x 100 = albumin-to-creatinine ratio, mg/g"),
+    ("KIQ022", "(row filter)", "1/2", "told weak or failing kidneys: removed"),
+]
+NHANES_FOLDERS = {
+    "nhanes_2011_2018": dict(
+        population="United States adults (civilian, non-institutionalised)", year="2011-2018",
+        used=True, source="CDC NHANES public-use files, cycles G, H, I and J, from cdc.gov"),
+    "nhanes_2021_2023": dict(
+        population="United States adults (civilian, non-institutionalised)", year="2021-2023",
+        used=False, source="CDC NHANES public-use files, cycle L, from cdc.gov",
+        note="Never used for training or choices. Only a later-cycle check of the frozen model."),
+}
+
 FILES = {
     ("diabetes", "diabetes_012_health_indicators_BRFSS2015.csv"): dict(
         population="United States adults", year="2015", used=True, mapping=BRFSS_MAP,
@@ -104,11 +133,12 @@ FILES = {
         note="Never used for training or choices. Only a later-year check of the frozen model."),
     ("ckd", "BD-KDD Dataset.csv"): dict(
         population="Unknown", year="Unknown", source="Supplied by user; no documentation",
-        label="Class", used=False, note=f"{ANSWERS}: replaced by the UCI Indian CKD dataset."),
+        label="Class", used=False, note=f"{ANSWERS}: replaced by the UCI Indian CKD dataset, "
+        "then by NHANES (D14)."),
     ("ckd", "chronic_kidney_disease.arff"): dict(
-        population="India (Apollo Hospitals, Tamil Nadu)", year="2015", used=True,
+        population="India (Apollo Hospitals, Tamil Nadu)", year="2015", used=False,
         mapping=CKD_MAP, source="UCI Machine Learning Repository id 336, CC BY 4.0",
-        label="class"),
+        label="class", note="2026-11-30: replaced by US NHANES at the user's request (D14)."),
 }
 
 
@@ -131,6 +161,43 @@ def read_raw(path: Path) -> tuple[pd.DataFrame, str]:
                 frame[column] = numeric
         return frame, "ARFF"
     return pd.read_csv(path, na_values=["N/A"]), "CSV"
+
+
+def audit_nhanes(path: Path) -> tuple[str, dict]:
+    """A folder of NHANES cycles, read through the loader (the label needs several files)."""
+    meta = NHANES_FOLDERS[path.name]
+    data = load_harmonised("ckd", str(path.relative_to(ROOT)))
+    used, notes = data.frame, data.notes
+    role = "train/test" if meta["used"] else "later-cycle check only"
+    facts = [
+        ("Path", str(path.relative_to(ROOT))), ("Format", "SAS transport, one folder per cycle"),
+        ("Cycles", ", ".join(notes["cycles"])), ("SHA-256 (all files)", file_sha256(path)),
+        ("Source", meta["source"]), ("Population", meta["population"]), ("Year", meta["year"]),
+        ("Rows used / positives", f"{len(used)} / {notes['positives']}"),
+        ("Prevalence (unweighted)", f"{used.label.mean():.2%}"),
+        ("Age range", f"{used.age.min():.0f} to {used.age.max():.0f} (years, 80 = 80+)"),
+        ("Sex split", used.sex.value_counts().to_dict()),
+        ("**Role**", f"**{role}**"),
+    ]
+    if meta.get("note"):
+        facts.append(("Note", meta["note"]))
+    features = used.columns.drop(["row_id", "label"])
+    lines = [
+        f"### ckd — `{path.name}/`", "", md_table(pd.DataFrame(facts, columns=["Item", "Value"])),
+        "", f"- Row notes: {notes}", f"- Label definition: {config('labels')['ckd']['definition']}",
+        "", "**Column mapping**", "",
+        md_table(pd.DataFrame(NHANES_MAP, columns=[
+            "Raw column", "Canonical name", "Original unit", "Conversion"])), "",
+        "**Missingness after harmonisation**", "",
+        md_table(pd.DataFrame({"feature": features,
+                               "missing": [f"{used[c].isna().mean():.1%}" for c in features]})),
+        "", "**Excluded from this model (leakage, spec 9.2):** "
+        + ", ".join(config("features")["excluded_from_model"]["ckd"]), "",
+    ]
+    summary = {"disease": "ckd", "file": f"{path.name}/", "rows": notes["rows_raw"],
+               "positives used": notes["positives"], "prevalence": f"{used.label.mean():.1%}",
+               "population": meta["population"], "role": role}
+    return "\n".join(lines), summary
 
 
 def read_survey(path: Path) -> tuple[pd.DataFrame, str, int]:
@@ -332,9 +399,12 @@ def main() -> None:
     sections, summaries = [], []
     for disease in DISEASES:
         for path in sorted((RAW_DIR / disease).iterdir()):
-            if path.suffix.lower() not in (".csv", ".arff", ".xpt"):
+            if path.is_dir() and path.name in NHANES_FOLDERS:
+                text, summary = audit_nhanes(path)
+            elif path.suffix.lower() not in (".csv", ".arff", ".xpt"):
                 continue
-            text, summary = audit_file(disease, path)
+            else:
+                text, summary = audit_file(disease, path)
             sections.append(text)
             summaries.append(summary)
             print(f"audited {disease}/{path.name}: {summary['role']}")
@@ -345,8 +415,9 @@ def main() -> None:
         "Read this before trusting any model:", "",
         "- Three diseases (hypertension, diabetes, obesity) come from one US survey file.",
         "- Stroke comes from the CDC's 2023 annual survey file (also United States).",
-        "- Only the kidney data is Indian, and it is a small hospital sample.",
-        "- Supplied files not used: the BD-KDD kidney file (no signal), the obesity file "
+        "- Kidney disease comes from US NHANES 2011-2018, defined from measured blood and urine "
+        "tests. None of the training data is Indian.",
+        "- Files not used: the BD-KDD and UCI kidney files (replaced by NHANES), the obesity file "
         "(mostly synthetic) and the Kaggle stroke file (provenance could not be established).",
         "- The Kaggle and share.google links given with the request could not be read "
         "automatically; the audit describes the files actually present.", "",

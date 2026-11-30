@@ -52,6 +52,12 @@ lightgbm:
       known_heart_disease: 1
       known_ckd: 1
       physically_active: -1
+    ckd:
+      age: 1
+      known_high_bp: 1
+      known_diabetes: 1
+      known_heart_disease: 1
+      previous_stroke: 1
 blend:
   step: 0.05
 calibration:

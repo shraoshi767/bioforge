@@ -217,9 +217,8 @@ candidates:
     [age, sex, bmi, smoking_status, known_high_bp, known_high_cholesterol, known_diabetes,
      known_heart_disease, known_ckd, heavy_alcohol, physically_active]
   ckd:
-    [age, known_high_bp, known_diabetes, known_heart_disease, poor_appetite, pedal_edema,
-     known_anemia, hemoglobin, packed_cell_volume, white_cell_count, red_cell_count, sodium,
-     potassium, random_glucose]
+    [age, sex, bmi, smoking_status, ever_smoked, known_high_bp, known_high_cholesterol,
+     known_diabetes, known_heart_disease, previous_stroke, general_health, physically_active]
 
 # Leakage policy (spec 9.2). These never enter that disease's model. The test suite enforces it.
 excluded_from_model:
@@ -238,10 +237,6 @@ excluded_reasons:
     heavy_alcohol: >-
       learned direction is backwards (heavy drinking never raised the estimate and often lowered
       it), consistent with people cutting down after a stroke
-  ckd:
-    random_glucose: >-
-      blank values act as a label proxy among people who answer no to every history question
-      (a healthy profile with no sugar value scored high)
 
 # Columns kept out of models for reasons other than label definition.
 held_out:
@@ -270,5 +265,4 @@ held_out:
     DIFFWALK: "likely an after-effect of stroke (owner decision)"
     PHYSHLTH: "likely an after-effect of stroke (owner decision)"
     MENTHLTH: "likely an after-effect of stroke (owner decision)"
-  ckd:
-    bp: "unclear whether systolic or diastolic (spec 6.4)"
+  ckd: {}

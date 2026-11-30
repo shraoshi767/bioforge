@@ -243,6 +243,15 @@ interactions:
 under_care_message: "You reported already being under care for this. Please follow your doctor's plan."
 told_untreated_message: "You reported that a doctor has already told you about this. Please see a doctor to plan your care."
 insufficient_message: "Not enough information to estimate this risk."
+# Obesity is judged from the entered height and weight whenever both are given, using the
+# BMI rules below rather than the survey model (which never sees BMI).
+measured_bmi:
+  high_rule: OB-ABN-001
+  medium_rule: OB-BORD-001
+  messages:
+    high: "Your measured BMI is {bmi}, which is in the obesity range used for Asian Indians."
+    medium: "Your measured BMI is {bmi}, which is in the overweight range used for Asian Indians."
+    low: "Your measured BMI is {bmi}, which is below the overweight range used for Asian Indians."
 unavailable_message: "The risk estimate is not available right now. Advice from your entered values still applies."
 
 report:

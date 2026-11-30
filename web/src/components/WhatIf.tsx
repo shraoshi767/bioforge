@@ -11,13 +11,18 @@ import type {
 import RiskCircle from './RiskCircle'
 
 const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
+const BMI_RANGE = { low: 'Below overweight range', medium: 'Overweight range', high: 'Obesity range' }
 
-function Condition({ condition }: { condition: WhatIfCondition }) {
+function Condition({ condition, bmi }: {
+  condition: WhatIfCondition
+  bmi: WhatIfResponse['bmi']
+}) {
+  const measured = condition.kind === 'measured_bmi' && condition.status === 'ok' && bmi !== null
   const bandChip = (band: WhatIfCondition['baseline']['band']) => (
     <span className={`chip${band ? ` band-${band}` : ''}`}>
       {band
         ? condition.kind === 'measured_bmi'
-          ? `BMI category: ${BAND[band]}`
+          ? BMI_RANGE[band]
           : `${BAND[band]} risk`
         : 'No estimate'}
     </span>
@@ -32,6 +37,7 @@ function Condition({ condition }: { condition: WhatIfCondition }) {
           <RiskCircle
             probability={condition.baseline.probability}
             band={condition.baseline.band}
+            bmi={measured ? bmi.baseline : null}
             animate
           />
           {bandChip(condition.baseline.band)}
@@ -41,6 +47,7 @@ function Condition({ condition }: { condition: WhatIfCondition }) {
           <RiskCircle
             probability={condition.simulated.probability}
             band={condition.simulated.band}
+            bmi={measured ? bmi.simulated : null}
             animate
           />
           {bandChip(condition.simulated.band)}
@@ -220,7 +227,7 @@ export default function WhatIf({ assessment }: { assessment: Assessment }) {
             </section>
             <div className="whatif-results">
               {response.conditions.map((condition) => (
-                <Condition key={condition.disease} condition={condition} />
+                <Condition key={condition.disease} condition={condition} bmi={response.bmi} />
               ))}
             </div>
           </div>

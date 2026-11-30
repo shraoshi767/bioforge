@@ -121,8 +121,12 @@ def test_assess_results_carry_peer(assessor, bundle):
     if peer.load_reference(bundle.version, "diabetes") is None:
         pytest.skip("run scripts/build_peer_reference.py first")
     result = assessor.assess(values_of("high_glucose"))
-    scored = [r for r in result["results"] if r["status"] == "ok"]
+    # Obesity is judged from measured BMI here, which is not an estimate to rank.
+    scored = [r for r in result["results"]
+              if r["status"] == "ok" and r["scoring_path"] != "measured_bmi"]
     assert scored and all(r["peer"] for r in scored)
+    assert all(r["peer"] is None for r in result["results"]
+               if r["scoring_path"] == "measured_bmi")
     assert not [p for p in banned() if p in all_text([r["peer"] for r in scored])]
 
 

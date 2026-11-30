@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from src.common import ROOT, config
-from src.data.units import BRFSS_AGE_MIDPOINTS
+from src.data.units import BRFSS_AGE_MIDPOINTS, egfr_ckd_epi_2021
 
 ADULT_AGE = 18
 
@@ -214,7 +214,110 @@ def _uci_ckd(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
     return out, notes
 
 
-LOADERS = {"brfss": _brfss, "brfss_annual": _brfss_annual, "uci_ckd": _uci_ckd}
+# NHANES component files (one survey cycle per folder) and the columns read from each.
+NHANES_FILES = {
+    "DEMO": ["RIDAGEYR", "RIAGENDR", "RIDEXPRG"],
+    "BIOPRO": ["LBXSCR"],
+    "ALB_CR": ["URXUMA", "URXUCR"],
+    "BMX": ["BMXBMI"],
+    "BPQ": ["BPQ020", "BPQ080"],
+    "DIQ": ["DIQ010"],
+    "MCQ": ["MCQ160B", "MCQ160C", "MCQ160D", "MCQ160E", "MCQ160F"],
+    "SMQ": ["SMQ020", "SMQ040"],
+    "KIQ_U": ["KIQ022"],
+    # Optional: absent or renamed in some cycles, so these become missing there.
+    "HSQ": ["HSD010"],
+    "PAQ": ["PAQ635", "PAQ650", "PAQ665"],
+}
+YES_NO = {1: 1.0, 2: 0.0}  # NHANES: 1 yes, 2 no; 7 refused and 9 don't know become missing
+
+
+def _nhanes_cycle(folder: Path) -> pd.DataFrame:
+    """One NHANES cycle, joined on the respondent number (SEQN)."""
+    merged = None
+    for name, columns in NHANES_FILES.items():
+        files = sorted(folder.glob(f"{name}_*.xpt"))
+        if not files:
+            raise FileNotFoundError(f"{folder} has no {name}_*.xpt file")
+        present = set(column_names(files[0]))
+        part = read_columns(files[0], ["SEQN", *[c for c in columns if c in present]])
+        for column in columns:
+            if column not in part:
+                part[column] = np.nan
+        merged = part if merged is None else merged.merge(part, on="SEQN", how="left")
+    merged.insert(0, "cycle", folder.name)
+    return merged
+
+
+def _any_answer(raw: pd.DataFrame, columns: list[str]) -> pd.Series:
+    """1 if any question was answered yes, 0 if at least one no and none yes, else missing."""
+    answers = raw[columns].apply(lambda s: s.map(YES_NO))
+    return answers.max(axis=1, skipna=True).where(answers.notna().any(axis=1))
+
+
+def _nhanes(disease: str, path: Path) -> tuple[pd.DataFrame, dict]:
+    """NHANES cycles under `path`. Kidney disease is defined from the measured blood and urine
+    tests, so it includes people who were never told they have it."""
+    if disease != "ckd":
+        raise ValueError(f"No NHANES label is defined for {disease}")
+    folders = sorted({p.parent for p in path.rglob("DEMO_*.xpt")})
+    if not folders:
+        raise FileNotFoundError(f"{path} has no NHANES cycle folders")
+    raw = pd.concat([_nhanes_cycle(f) for f in folders], ignore_index=True)
+    raw = raw.sort_values(["cycle", "SEQN"]).reset_index(drop=True)
+    notes: dict = {"rows_raw": len(raw), "cycles": [f.name for f in folders]}
+
+    adults = raw["RIDAGEYR"] >= ADULT_AGE
+    notes["rows_removed_under_18"] = int((~adults).sum())
+    raw = raw[adults]
+    pregnant = raw["RIDEXPRG"] == 1
+    notes["rows_removed_pregnant"] = int(pregnant.sum())
+    raw = raw[~pregnant]
+    # The app never scores people who say they already have kidney disease.
+    told = raw["KIQ022"] == 1
+    notes["rows_removed_told_kidney_disease"] = int(told.sum())
+    raw = raw[~told]
+
+    sex = raw["RIAGENDR"].map({1: "male", 2: "female"})
+    creatinine, age = raw["LBXSCR"], raw["RIDAGEYR"]
+    measured = creatinine.gt(0) & sex.notna() & raw["URXUMA"].notna() & raw["URXUCR"].gt(0)
+    notes["rows_removed_missing_kidney_tests"] = int((~measured).sum())
+    raw, sex, creatinine, age = raw[measured], sex[measured], creatinine[measured], age[measured]
+
+    label_spec = config("labels")[disease]["lab_definition"]
+    egfr = pd.Series(
+        [egfr_ckd_epi_2021(c, a, s) for c, a, s in zip(creatinine, age, sex, strict=True)],
+        index=raw.index,
+    )
+    acr = raw["URXUMA"] / raw["URXUCR"] * 100  # mg/L over mg/dL, as mg/g
+    low_egfr = egfr < label_spec["egfr_below"]
+    albuminuria = acr >= label_spec["acr_at_least"]
+    notes["positives_low_egfr"] = int(low_egfr.sum())
+    notes["positives_albuminuria"] = int(albuminuria.sum())
+    notes["positives_both"] = int((low_egfr & albuminuria).sum())
+
+    out = pd.DataFrame({"row_id": np.arange(len(raw))}, index=raw.index)
+    out["age"] = age.astype(float)  # NHANES codes 80 and older as 80
+    out["sex"] = sex
+    out["bmi"] = raw["BMXBMI"]
+    out["known_high_bp"] = raw["BPQ020"].map(YES_NO)
+    out["known_high_cholesterol"] = raw["BPQ080"].map(YES_NO)
+    out["known_diabetes"] = raw["DIQ010"].map({1: 1.0, 2: 0.0, 3: 0.0})  # 3 borderline
+    out["known_heart_disease"] = _any_answer(raw, ["MCQ160B", "MCQ160C", "MCQ160D", "MCQ160E"])
+    out["previous_stroke"] = raw["MCQ160F"].map(YES_NO)
+    out["smoking_status"] = np.select(
+        [raw["SMQ020"] == 2, raw["SMQ040"].isin([1, 2]), raw["SMQ040"] == 3],
+        ["never", "current", "former"], default=None)
+    out["smoking_status"] = out["smoking_status"].where(out["smoking_status"].notna())
+    out["ever_smoked"] = raw["SMQ020"].map(YES_NO)
+    out["general_health"] = raw["HSD010"].where(raw["HSD010"].between(1, 5))
+    out["physically_active"] = _any_answer(raw, ["PAQ635", "PAQ650", "PAQ665"])
+    out["label"] = (low_egfr | albuminuria).astype(int)
+    return out.reset_index(drop=True), notes
+
+
+LOADERS = {"brfss": _brfss, "brfss_annual": _brfss_annual, "uci_ckd": _uci_ckd,
+           "nhanes": _nhanes}
 
 
 def load_harmonised(disease: str, file: str | None = None) -> Harmonised:

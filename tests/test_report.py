@@ -129,10 +129,24 @@ def test_cards_do_not_let_a_band_contradict_entered_values(assessor):
     glucose = results("high_glucose")
     assert "outside the usual range" in glucose["diabetes"]["message"]
     assert glucose["hypertension"]["message"] is None
-    assert "BMI of 20.8" in results("healthy")["obesity"]["message"]
+    assert "measured BMI is 20.8" in results("healthy")["obesity"]["message"]
 
 
 def test_emergency_report(assessor):
     result = assessor.emergency(["chest_pain"], {})
     assert result["overall_visit_level"] == "emergency" and result["results"] == []
     assert "112" in result["report"]["text"]
+
+
+@pytest.mark.parametrize("weight,band", [(56, "low"), (64, "medium"), (80, "high")])
+def test_obesity_is_judged_from_measured_bmi(assessor, weight, band):
+    body = profile("healthy", inputs={**profile("healthy")["inputs"], "weight_kg": weight})
+    out = assessor.assess(canonical_values(body["inputs"], body.get("units", {})))
+    obesity = next(r for r in out["results"] if r["disease"] == "obesity")
+
+    assert obesity["scoring_path"] == "measured_bmi"
+    assert obesity["band"] == band
+    assert obesity["probability"] is None and obesity["factors"] == []
+    assert not obesity["prototype_only"]
+    # The visit reasons come from the BMI rules, never from an "estimated risk of obesity".
+    assert not any("estimated risk of obesity" in r for r in out["overall_visit_reasons"])

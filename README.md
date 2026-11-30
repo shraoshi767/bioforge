@@ -16,9 +16,10 @@ condition's dataset; it is not a person's real-world chance.
 - Most datasets are cross-sectional. The models estimate a **risk profile** resembling people who
   have a condition. They do not forecast the future and do not diagnose.
 - **None of the models is validated on the general Indian population.** Hypertension, diabetes and
-  obesity use a 2015 US survey and stroke the 2023 US survey; the kidney data is a small
-  single-hospital Indian sample whose score looks far better than it would be in real use. These
-  carry visible caveats in the app.
+  obesity use a 2015 US survey, stroke the 2023 US survey and kidney disease the US NHANES
+  survey (2011-2018), where kidney disease is defined from measured blood and urine tests. These
+  carry visible caveats in the app. When height and weight are given, obesity is judged from the
+  measured BMI, not from a model.
 - When a defining value (for example blood pressure for hypertension) is left out of a model to
   avoid leakage, the **rule layer** reacts to that value directly.
 - Small datasets give wide confidence intervals and lower trust.
@@ -53,7 +54,7 @@ Raw files are not in git and are never modified.
 |---|---|
 | `data/raw/hypertension/`, `data/raw/diabetes/`, `data/raw/obesity/` | `diabetes_012_health_indicators_BRFSS2015.csv` (Kaggle BRFSS 2015 health indicators) |
 | `data/raw/stroke/` | `LLCP2023.XPT` (training and test) and `LLCP2025.XPT` (later-year check), from CDC BRFSS |
-| `data/raw/ckd/` | `chronic_kidney_disease.arff` from [UCI id 336](https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease) (the download is a RAR inside a zip) |
+| `data/raw/ckd/nhanes_2011_2018/{G,H,I,J}/` and `data/raw/ckd/nhanes_2021_2023/L/` | CDC NHANES public files (training and test; later-cycle check), see below |
 
 The stroke files come from the CDC's annual data pages for
 [2023](https://www.cdc.gov/brfss/annual_data/annual_2023.html) and
@@ -70,8 +71,24 @@ unzip LLCP2025XPT.zip && mv "LLCP2025.XPT " LLCP2025.XPT
 rm LLCP2023XPT.zip LLCP2025XPT.zip
 ```
 
+The kidney files are the NHANES public-use SAS transport files for each cycle, about 130 MB in
+all. Each cycle folder holds DEMO, BIOPRO, ALB_CR, BMX, BPQ, DIQ, MCQ, SMQ, KIQ_U, HSQ and PAQ:
+
+```sh
+cd data/raw/ckd
+for pair in "2011 G" "2013 H" "2015 I" "2017 J" "2021 L"; do
+  set -- $pair
+  case $2 in L) dir=nhanes_2021_2023/L ;; *) dir=nhanes_2011_2018/$2 ;; esac
+  mkdir -p "$dir"
+  for f in DEMO BIOPRO ALB_CR BMX BPQ DIQ MCQ SMQ KIQ_U HSQ PAQ; do
+    curl -fsSo "$dir/${f}_$2.xpt" "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/$1/DataFiles/${f}_$2.xpt"
+  done
+done
+```
+
+The earlier UCI (India) and BD-KDD (Bangladesh) kidney files are no longer used (D14).
 The earlier Kaggle stroke file is no longer used (see `docs/DECISIONS.md`, D11).
-`BD-KDD Dataset.csv` (in `ckd/`) and `ObesityDataSet_raw_and_data_sinthetic.csv` (in `obesity/`)
+`BD-KDD Dataset.csv` and `chronic_kidney_disease.arff` (in `ckd/`) and `ObesityDataSet_raw_and_data_sinthetic.csv` (in `obesity/`)
 are audited but not used. Remove them if you do not have them. A new file must be registered in
 `scripts/audit_data.py` (`FILES`) and, to be used, in `config/labels.yaml` with a loader.
 

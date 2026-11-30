@@ -106,7 +106,13 @@ def compare(current: dict, previous: dict | None, fallback_bundle=None) -> dict:
                       "status": a.get("status")},
             "delta_points": None, "band_changed": False, "drivers": [], "sentences": [],
         }
-        if a_ok and b_ok:
+        if a_ok and b_ok and (a.get("probability") is None or b.get("probability") is None):
+            # Obesity judged from measured BMI has a band but no estimate to compare.
+            item["band_changed"] = a["band"] != b["band"]
+            if item["band_changed"]:
+                item["sentences"].append(t["band"].format(before=BAND[b["band"]],
+                                                          after=BAND[a["band"]]))
+        elif a_ok and b_ok:
             delta = (a["probability"] - b["probability"]) * 100
             item["delta_points"] = round(delta, 1)
             item["band_changed"] = a["band"] != b["band"]

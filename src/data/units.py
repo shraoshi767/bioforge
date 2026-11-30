@@ -38,6 +38,10 @@ def bmi(height_cm: float, weight_kg: float) -> float:
     return weight_kg / (height_cm / 100.0) ** 2
 
 
+# NHANES public files record every age of 80 or more as 80.
+NHANES_AGE_TOP_CODE = 80
+
+
 def egfr_ckd_epi_2021(creatinine_mgdl: float, age_years: float, sex: str) -> float:
     """CKD-EPI creatinine equation 2021 (Inker et al., N Engl J Med 2021), mL/min/1.73 m2."""
     if creatinine_mgdl <= 0 or age_years <= 0:

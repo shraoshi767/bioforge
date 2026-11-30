@@ -225,6 +225,8 @@ def train_disease(disease: str, directory: Path, trials: int) -> dict:
     elif label["loader"] == "brfss_annual" and "age" in columns:
         # Annual files give age in bands but BMI to two decimals.
         transforms = {"age": "brfss_age"}
+    elif label["loader"] == "nhanes" and "age" in columns:
+        transforms = {"age": "nhanes_age"}
 
     model = {
         "disease": disease,

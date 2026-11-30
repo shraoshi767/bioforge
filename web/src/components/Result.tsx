@@ -9,6 +9,7 @@ import RiskCircle from './RiskCircle'
 import WhatIf from './WhatIf'
 
 const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
+const BMI_RANGE = { low: 'Below overweight range', medium: 'Overweight range', high: 'Obesity range' }
 const STATUS = {
   ok: '',
   insufficient_data: 'Not enough information',
@@ -38,10 +39,14 @@ function Card({ result }: { result: DiseaseResult }) {
   return (
     <article className="card disease">
       <div className="summary">
-        <RiskCircle probability={result.probability} band={result.band} />
+        <RiskCircle probability={result.probability} band={result.band} bmi={result.bmi ?? null} />
         <div>
           <h3>{result.name}</h3>
-          {result.status === 'ok' && result.band ? (
+          {result.status === 'ok' && result.band && result.bmi != null ? (
+            <span className={`chip band-${result.band}`}>
+              Measured BMI {result.bmi.toFixed(1)} · {BMI_RANGE[result.band]}
+            </span>
+          ) : result.status === 'ok' && result.band ? (
             <span className={`chip band-${result.band}`}>
               {result.probability !== null
                 ? `${(result.probability * 100).toFixed(1).replace(/\.0$/, '')}% profile estimate · `
@@ -106,7 +111,9 @@ export default function Result({ assessment: a, headingRef, live = false }: {
           <p className="help">
             Each circle shows the share of people with similar answers in that condition&apos;s
             data who had it. It is not a diagnosis or a forecast, and the data is mostly not from
-            India. The low, medium and high cut-offs differ between conditions.
+            India. The low, medium and high cut-offs differ between conditions. Obesity is
+            different: its circle shows the BMI from your height and weight, judged against the
+            ranges used for Asian Indians.
           </p>
           <div className="grid">{a.results.map((r) => <Card key={r.disease} result={r} />)}</div>
           {live && !a.emergency && a.results.some((result) => result.status === 'ok') && (

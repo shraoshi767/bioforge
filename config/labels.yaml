@@ -58,17 +58,19 @@ stroke:
   prevalence_caveat: true
 
 ckd:
-  file: data/raw/ckd/chronic_kidney_disease.arff
-  loader: uci_ckd
-  label_column: class
-  definition: "Clinician-assigned class 'ckd' versus 'notckd' as supplied. The dataset does not state the criteria used."
-  source: "UCI Machine Learning Repository, Chronic Kidney Disease (id 336), Apollo Hospitals, Tamil Nadu, India, 2015. CC BY 4.0."
-  derived: false
-  reference_to_verify: "KDIGO CKD guideline: eGFR < 60 or albuminuria persisting > 3 months."
+  file: data/raw/ckd/nhanes_2011_2018
+  # A later survey cycle, used only as a check after the model is frozen.
+  later_year_check: data/raw/ckd/nhanes_2021_2023
+  loader: nhanes
+  label_column: "eGFR and urine albumin-to-creatinine ratio"
+  definition: "Derived here from measured tests: eGFR (CKD-EPI 2021, from serum creatinine, age and sex) below 60, or urine albumin-to-creatinine ratio of 30 mg/g or more. One measurement, not repeated after 3 months. Adults only; pregnant women and people who say they were already told they have kidney disease are removed."
+  # Thresholds of the CDC CKD Surveillance System and KDIGO 2024, applied to one visit.
+  lab_definition:
+    egfr_below: 60
+    acr_at_least: 30
+  source: "US CDC National Health and Nutrition Examination Survey (NHANES), cycles 2011-2012, 2013-2014, 2015-2016 and 2017-2018, public-use files downloaded from cdc.gov. Survey weights are not applied."
+  derived: true
+  reference_to_verify: "KDIGO 2024 CKD guideline: eGFR < 60 or albuminuria (ACR >= 30 mg/g) persisting > 3 months. A single visit overstates CKD slightly."
   verified: false
-  population: "Indian (one hospital, Tamil Nadu)"
-  population_caveat: false
-  # Hospital sample with 62 percent CKD: probabilities do not match the general population.
-  prevalence_caveat: true
-  prototype_only: true
-  prototype_reason: "Small single-hospital sample whose comparison group has almost no diabetes, high blood pressure, poor appetite or swelling."
+  population: "United States adults (not Indian)"
+  population_caveat: true

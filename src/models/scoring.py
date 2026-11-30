@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from src.data.units import to_brfss_age
+from src.data.units import NHANES_AGE_TOP_CODE, to_brfss_age
 from src.models.bands import band_of
 from src.models.blend import apply_blend
 from src.models.bundle import DiseaseBundle
@@ -36,6 +36,8 @@ def model_row(settings: dict, features: dict) -> pd.DataFrame:
             transform = settings.get("transforms", {}).get(column)
             if transform == "brfss_age":
                 value = to_brfss_age(value)
+            elif transform == "nhanes_age":
+                value = min(value, NHANES_AGE_TOP_CODE)
             elif transform == "round":
                 value = float(np.floor(value + 0.5))
         if column in settings["categorical"]:

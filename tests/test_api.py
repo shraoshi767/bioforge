@@ -83,8 +83,13 @@ def test_happy_path(client, consented):
     assert [r["disease"] for r in body["results"]] == list(DISEASES)
     assert body["overall_visit_level"] == "prompt"
     for result in body["results"]:
-        assert result["scoring_path"] in ("blend", "lr_only", "lgbm_only", "none")
-        if result["status"] == "ok":
+        assert result["scoring_path"] in (
+            "blend", "lr_only", "lgbm_only", "none", "measured_bmi")
+        if result["scoring_path"] == "measured_bmi":
+            # Obesity judged from height and weight: a band, no model estimate or factors.
+            assert result["disease"] == "obesity" and result["probability"] is None
+            assert result["band"] in ("low", "medium", "high") and not result["factors"]
+        elif result["status"] == "ok":
             assert result["band"] in ("low", "medium", "high") and result["factors"]
     assert body["disclaimer"] in body["report"]["text"]
     assert body["suggested_checks"]

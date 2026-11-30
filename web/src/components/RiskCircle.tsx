@@ -13,18 +13,23 @@ function percentText(probability: number): string {
 
 // The ring fill shows the percentage; its colour follows the risk band, which is also
 // written beside it, so colour is never the only signal.
-export default function RiskCircle({ probability, band, animate = false }: {
+// With `bmi` the ring shows a measured BMI instead: the number is the BMI, the ring is full and
+// its colour is the BMI category.
+export default function RiskCircle({ probability, band, bmi = null, animate = false }: {
   probability: number | null
   band: Band | null
+  bmi?: number | null
   animate?: boolean
 }) {
   const prefersReducedMotion = useReducedMotion()
   const shouldAnimate = animate && !prefersReducedMotion
-  const known = probability !== null && band !== null
-  const text = known ? percentText(probability) : '–'
+  const measured = bmi !== null && band !== null
+  const known = (probability !== null || measured) && band !== null
+  const fill = measured ? 1 : probability ?? 0
+  const text = measured ? bmi.toFixed(1) : known ? percentText(probability!) : '–'
   return (
     <svg className={`risk-circle${shouldAnimate ? ' risk-circle-animated' : ''}`} viewBox="0 0 100 100" role="img"
-      aria-label={known ? `Estimated risk ${text}` : 'No estimate'}>
+      aria-label={measured ? `Measured BMI ${text}` : known ? `Estimated risk ${text}` : 'No estimate'}>
       <circle className="track" cx="50" cy="50" r={RADIUS} />
       {known && (
         shouldAnimate ? (
@@ -35,14 +40,14 @@ export default function RiskCircle({ probability, band, animate = false }: {
             r={RADIUS}
             pathLength={100}
             initial={{ strokeDasharray: '0 100' }}
-            animate={{ strokeDasharray: `${Math.max(probability, 0.01) * 100} 100` }}
+            animate={{ strokeDasharray: `${Math.max(fill, 0.01) * 100} 100` }}
             transition={{ duration: 0.55, ease: 'easeOut' }}
             transform="rotate(-90 50 50)"
           />
         ) : (
           <circle className={`value ring-${band}`} cx="50" cy="50" r={RADIUS}
             pathLength={100}
-            strokeDasharray={`${Math.max(probability, 0.01) * 100} 100`}
+            strokeDasharray={`${Math.max(fill, 0.01) * 100} 100`}
             transform="rotate(-90 50 50)" />
         )
       )}
@@ -61,7 +66,7 @@ export default function RiskCircle({ probability, band, animate = false }: {
       ) : (
         <text className="number" x="50" y={known ? 50 : 52}>{text}</text>
       )}
-      {known && <text className="caption" x="50" y="68">estimated</text>}
+      {known && <text className="caption" x="50" y="68">{measured ? 'BMI' : 'estimated'}</text>}
     </svg>
   )
 }

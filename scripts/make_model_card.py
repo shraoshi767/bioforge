@@ -54,20 +54,22 @@ FAILURES = {
         "had one.",
     ],
     "obesity": [
-        "Without height, weight or waist the model is weak. When a person gives height and "
-        "weight, the BMI rule is the reliable signal, not this estimate.",
+        "Used only when height or weight is missing. When both are given, the app shows the "
+        "measured BMI and its range instead of this estimate (decision A21).",
+        "Without height, weight or waist the model is weak.",
         "About seven in ten people in the data are positive at the Asian-Indian cutoff, so most "
         "people will be medium or high.",
     ],
     "ckd": [
-        "The comparison group in this hospital sample has almost no diabetes, high blood "
-        "pressure, poor appetite or swelling. Any one of these answers pushes the estimate very "
-        "high. The test score reflects that sampling and will not hold in the community.",
-        "No sex information; age was not selected.",
-        "Laboratory values, including blood sugar, were excluded because blanks were tied to "
-        "the label. Kidney tests act only through rules.",
-        "It cannot detect kidney disease in people who report no history or symptoms: see the "
-        "observed rate in the low band above.",
+        "The label comes from one visit's blood and urine tests (eGFR below 60 or albumin-to-"
+        "creatinine ratio of 30 mg/g or more), not tests repeated after 3 months, so it counts "
+        "some short-lived changes as kidney disease.",
+        "US survey data (NHANES 2011-2018) without survey weights. Not validated in India, "
+        "where kidney disease of unknown cause is common in some farming areas.",
+        "Most cases in older people are a mildly low eGFR, so age carries much of the signal. "
+        "Kidney tests themselves act only through the rules.",
+        "People who say they were already told they have kidney disease are not in the data, "
+        "as the app does not score them.",
     ],
 }
 
@@ -253,8 +255,8 @@ def main() -> None:
         "## Limits that apply to every model", "",
         "- The datasets are cross-sectional. A band is a **risk profile** resembling people who "
         "have the condition. It does not forecast the future.",
-        "- **No model is validated on the general Indian population.** Only the kidney data is "
-        "Indian, from one hospital.",
+        "- **No model is validated on the general Indian population.** All five training "
+        "sources are US surveys.",
         "- Small datasets give wide intervals and deserve less trust.",
         "- Test sets were held out before feature selection and tuning. Models and thresholds "
         "were frozen before the single evaluation; every evaluation run is listed in "

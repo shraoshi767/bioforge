@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from src.api.schemas import form_fields
-from src.api.service import apply_changes, known_conditions
+from src.api.service import MEASURED_BMI, apply_changes, known_conditions, measured_bmi_band
 from src.common import DISEASE_NAMES, DISEASES, config
 from src.data import units
 from src.rules import engine
@@ -101,15 +101,6 @@ def validate_changes(values: dict, changes: dict) -> list[dict]:
     return errors
 
 
-def _bmi_band(bmi: float, rules: dict) -> str:
-    context = {"bmi": bmi}
-    if evaluate(rules["OB-ABN-001"]["condition"], context):
-        return "high"
-    if evaluate(rules["OB-BORD-001"]["condition"], context):
-        return "medium"
-    return "low"
-
-
 def _available_levers(values: dict, assessor) -> list[dict]:
     result = []
     for lever in config("whatif")["levers"]:
@@ -186,7 +177,7 @@ def build_response(assessor, values: dict, changes: dict) -> dict:
     baseline_bands = {
         disease: item["band"]
         for disease, item in baseline_results.items()
-        if item["status"] == "ok"
+        if item["status"] == "ok" and item["scoring_path"] != MEASURED_BMI
     }
     advice = engine.advise(
         baseline["rule_values"], baseline_bands, known_conditions(values))
@@ -195,7 +186,6 @@ def build_response(assessor, values: dict, changes: dict) -> dict:
         for rule in guidelines["rules"]
         if rule["id"] in advice.fired_rules
     }
-    bmi_rules = {rule["id"]: rule for rule in guidelines["rules"]}
     conditions = []
 
     for disease in DISEASES:
@@ -234,10 +224,8 @@ def build_response(assessor, values: dict, changes: dict) -> dict:
                 "badges": badges,
             }
         elif measured_bmi:
-            base_band = _bmi_band(
-                baseline_bmi, {key: bmi_rules[key] for key in ("OB-ABN-001", "OB-BORD-001")})
-            simulated_band = _bmi_band(
-                simulated_bmi, {key: bmi_rules[key] for key in ("OB-ABN-001", "OB-BORD-001")})
+            base_band = measured_bmi_band(baseline_bmi)
+            simulated_band = measured_bmi_band(simulated_bmi)
             delta = round(simulated_bmi - baseline_bmi, 1)
             direction = "lower" if delta < 0 else "higher" if delta > 0 else "about_the_same"
             sentence = (
@@ -370,7 +358,8 @@ def _biggest_shift_suggestions(assessor, values: dict, baseline: dict) -> list[d
         for disease in DISEASES:
             base = baseline_results[disease]
             after = simulated_results[disease]
-            if base["status"] != "ok" or after["status"] != "ok":
+            if base["status"] != "ok" or after["status"] != "ok" \
+                    or base["probability"] is None or after["probability"] is None:
                 continue
             item = assessor.bundle.diseases.get(disease)
             columns = set(item.settings["columns"]) if item else set()
