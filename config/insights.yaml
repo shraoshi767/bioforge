@@ -1,0 +1,117 @@
+# Extra guidance built on top of the existing models, rules and history.
+# Nothing here changes a band, a probability or the doctor-visit level. Wording follows the
+# what-if simulator: it describes patterns in the data, never what a change "will" do to a person.
+
+next_answer:
+  max_items: 3
+  # A blank answer is shown only if its possible answers move an estimate by at least this many
+  # points (out of 100).
+  min_spread_points: 1.0
+  templates:
+    unlocks: "Answering this lets the {diseases} {noun} run."
+    spread: "Depending on your answer, the {disease} estimate in this data would be between about {low} and {high} in 100."
+    spread_band: "Depending on your answer, the {disease} estimate in this data would be between about {low} and {high} in 100, which can change its band."
+    measurement: "A measured value lets the written rules check it directly. The estimates above do not use it."
+  # Measured values the rules read directly. A group counts as missing only when every field in
+  # it is blank. Groups linked to a disease with a medium or high band are listed first.
+  measurements:
+    - id: blood_pressure
+      label: "Blood pressure reading"
+      fields: [sbp, dbp]
+      diseases: [hypertension, stroke]
+    - id: blood_sugar
+      label: "Blood sugar or HbA1c result"
+      fields: [glucose, hba1c]
+      diseases: [diabetes]
+    - id: kidney
+      label: "Kidney test (creatinine, eGFR or urine protein)"
+      fields: [creatinine, egfr, urine_protein]
+      diseases: [ckd]
+    - id: waist
+      label: "Waist size"
+      fields: [waist_cm]
+      diseases: [obesity]
+
+shared_levers:
+  max_items: 3
+  # Answers the what-if simulator can change, phrased as a pattern in the data.
+  phrases:
+    weight: "about {kg} kg less weight"
+    activity: "physical activity outside work"
+    alcohol: "no heavy drinking"
+    fruit: "fruit every day"
+    smoking: "having stopped smoking"
+  template: "In this data, people whose answers show {change} have a lower estimate for {count} of your {total} estimated conditions: {names}."
+  bmi_note: "Your measured BMI would be {sim} instead of {base}."
+
+changes:
+  # How many older records to look through for the previous check.
+  max_lookback: 50
+  templates:
+    moved: "Your {disease} estimate moved from about {before} to {after} in 100."
+    same: "Your {disease} estimate stayed at about {after} in 100."
+    band: "Band: {before} → {after}."
+    new: "This estimate is new: the previous check could not estimate it."
+    gone: "The previous check estimated this, but this one could not."
+    drivers: "Answers that changed and feed this estimate: {list}."
+    no_drivers: "None of the answers this estimate uses changed, so the difference comes from elsewhere (for example a model update)."
+  version_note: "These two checks used different model versions, so part of any change may come from the model update rather than your answers."
+
+peer:
+  # Strata smaller than this fall back to everyone in the data.
+  min_stratum: 500
+  age_bands:
+    - {label: "18-39", low: 18, high: 39}
+    - {label: "40-59", low: 40, high: 59}
+    - {label: "60+", low: 60, high: 200}
+  template: "In this data, this estimate is higher than about {percentile} in 100 {group}."
+  group_stratum: "people aged {age} who are {sex}"
+  group_all: "people in the data"
+  note: "Compared with US survey answers used to build this model, not with people in India."
+
+consistency:
+  # Data-entry plausibility checks. They never change advice; they only ask the person to
+  # re-check an answer. They are not clinical thresholds.
+  - id: BP-ORDER
+    condition: "dbp >= sbp"
+    fields: [sbp, dbp]
+    message: "The lower blood pressure number ({dbp}) is the same as or higher than the upper number ({sbp}). The upper (systolic) number is normally the larger one. Please check the order."
+  - id: BMI-EXTREME
+    condition: "bmi < 13 or bmi > 70"
+    fields: [height_cm, weight_kg]
+    message: "Your height and weight give a BMI of {bmi}, which is very unusual. Please check both values and their units."
+  - id: WAIST-BMI
+    condition: "waist_cm < 60 and bmi >= 35 or waist_cm > 150 and bmi < 22"
+    fields: [waist_cm]
+    message: "A waist size of {waist_cm} cm does not usually go with a BMI of {bmi}. Please check the waist measurement and its unit."
+  - id: GLUCOSE-UNIT
+    condition: "glucose < 30"
+    fields: [glucose]
+    message: "A blood sugar of {glucose} mg/dL is very low. If your report gives it in mmol/L, change the unit next to the value."
+  - id: SUGAR-DISCORDANT
+    condition: "hba1c >= 6.5 and fasting_glucose < 100 or hba1c < 5.7 and fasting_glucose >= 126"
+    fields: [hba1c, glucose]
+    message: "Your HbA1c ({hba1c}%) and fasting blood sugar ({glucose} mg/dL) point in different directions. This can happen, but please check both were entered correctly."
+  - id: EGFR-CREATININE
+    condition: "egfr_gap > 0.4"
+    fields: [creatinine, egfr]
+    message: "Your eGFR ({egfr}) is far from what your creatinine, age and sex suggest (about {egfr_expected}). Please check both values and the creatinine unit."
+  - id: HEALTH-DAYS
+    condition: "general_health == 1 and physical_unhealthy_days >= 25"
+    fields: [general_health, physical_unhealthy_days]
+    message: "You rated your health as excellent but reported {physical_unhealthy_days} days of poor physical health in the last month. Please check both answers."
+
+banned_phrases:
+  - "will lower"
+  - "will reduce"
+  - "will improve"
+  - "will prevent"
+  - "reduces your risk"
+  - "lowers your risk"
+  - "cuts your risk"
+  - "you have"
+  - "diagnosed"
+  - "cure"
+  - "guarantee"
+  - "you will"
+  - "your risk will"

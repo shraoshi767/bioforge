@@ -22,7 +22,13 @@ from src.api.auth import (
     current_user,
     firebase_app,
 )
-from src.api.schemas import FieldError, canonical_values, request_model, whatif_request_model
+from src.api.schemas import (
+    FieldError,
+    canonical_values,
+    insights_request_model,
+    request_model,
+    whatif_request_model,
+)
 from src.api.service import Assessor
 from src.api.settings import CONSENT_VERSION, Settings, load_settings, validate
 from src.api.whatif import build_response as build_whatif_response
@@ -35,6 +41,10 @@ from src.db.repository import (
     Repository,
     utc_now,
 )
+from src.insights.changes import compare as compare_records
+from src.insights.changes import previous_record
+from src.insights.next_answer import next_answers
+from src.insights.shared_levers import shared_levers
 from src.models.bundle import load_bundle
 from src.report.gemma import generator_from_env
 
@@ -45,7 +55,7 @@ PREFILL_FIELDS = (
 RECORD_KEYS = (
     "model_bundle_version", "guideline_version", "inputs", "results", "overall_visit_level",
     "overall_visit_text", "overall_visit_reasons", "suggested_checks", "notes", "report",
-    "disclaimer", "emergency", "flags",
+    "disclaimer", "emergency", "flags", "consistency",
 )
 
 
@@ -322,6 +332,39 @@ def create_app(
             return field_errors(errors)
         return build_whatif_response(assessor, values, body.changes)
 
+    @app.post("/insights")
+    def insights(payload: dict = Body(...), user: User = Depends(current_user)):
+        """Most useful next answer and cross-condition levers. Nothing is stored."""
+        if not app.state.whatif_limiter.allow(user.uid):
+            raise HTTPException(429, "Too many requests. Please wait a minute.",
+                                headers={"Retry-After": "60"})
+        try:
+            body = insights_request_model().model_validate(payload)
+        except ValidationError as error:
+            return field_errors(from_pydantic(error.errors()))
+        known = {s["id"] for s in config("form_fields")["acute_symptoms"]}
+        if any(symptom not in known for symptom in body.acute_symptoms):
+            return field_errors(
+                [{"field": "acute_symptoms", "message": "Choose only listed symptoms."}])
+        if body.acute_symptoms:
+            # Emergency answers skip every estimate, so there is nothing to refine.
+            return {"next_answers": [], "shared_levers": [], "urgent": True}
+        if not consented(user.uid):
+            raise HTTPException(403, "consent_required")
+        try:
+            values = canonical_values(body.inputs.model_dump(exclude_none=True), body.units)
+        except FieldError as error:
+            return field_errors(error.errors)
+        assessor: Assessor = app.state.assessor
+        baseline = assessor.score_only(values)
+        return {
+            "model_bundle_version": assessor.bundle.version,
+            "next_answers": next_answers(assessor, values, baseline),
+            "shared_levers": shared_levers(assessor, values, baseline),
+            "explainer": config("whatif")["templates"]["explainer"],
+            "urgent": False,
+        }
+
     @app.get("/assessments")
     def list_assessments(
         limit: int = Query(10, ge=1, le=50),
@@ -361,6 +404,15 @@ def create_app(
     @app.get("/assessments/{assessment_id}")
     def get_assessment(assessment_id: str, user: User = Depends(current_user)):
         return owned(assessment_id, user.uid)
+
+    @app.get("/assessments/{assessment_id}/changes")
+    def assessment_changes(assessment_id: str, user: User = Depends(current_user)):
+        """Compare a saved check with the user's previous one. Both stay as stored."""
+        record = owned(assessment_id, user.uid)
+        if not record.get("inputs"):
+            return {"previous": None}
+        previous = previous_record(repo(), user.uid, record)
+        return compare_records(record, previous, app.state.assessor.bundle)
 
     @app.delete("/assessments/{assessment_id}", status_code=204)
     def delete_assessment(assessment_id: str, user: User = Depends(current_user)):

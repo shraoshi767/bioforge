@@ -52,6 +52,21 @@ export interface DiseaseResult {
   prototype_only: boolean
   population_caveat: boolean
   unverified_guideline: boolean
+  peer?: Peer | null
+}
+
+export interface Peer {
+  percentile: number
+  group: string
+  n: number
+  sentence: string
+  note: string | null
+}
+
+export interface ConsistencyWarning {
+  id: string
+  fields: string[]
+  message: string
 }
 
 export interface Check {
@@ -78,6 +93,7 @@ export interface Assessment {
   report: { text: string; generator: 'gemma' | 'template' }
   disclaimer: string
   emergency: Emergency | null
+  consistency?: ConsistencyWarning[]
   flags: { urgent: boolean }
   model_bundle_version: string
   guideline_version: string
@@ -146,4 +162,70 @@ export interface Summary {
   overall_visit_text: string
   urgent: boolean
   results: { disease: string; name: string; band: Band | null; status: Status }[]
+}
+
+export interface NextAnswer {
+  kind: 'unlocks' | 'spread' | 'measurement'
+  field: string
+  fields: string[]
+  label: string
+  diseases: string[]
+  sentence: string
+  spread_points?: number
+  band_can_change?: boolean
+  prototype_only?: boolean
+}
+
+export interface SharedLever {
+  id: string
+  change: { field: string; value: Value }
+  lower_count: number
+  scored_count: number
+  conditions: {
+    disease: string
+    name: string
+    baseline: string
+    simulated: string
+    delta_points: number
+    band_before: Band | null
+    band_after: Band | null
+  }[]
+  sentence: string
+  bmi_note: string | null
+}
+
+export interface InsightsResponse {
+  model_bundle_version?: string
+  next_answers: NextAnswer[]
+  shared_levers: SharedLever[]
+  explainer?: string
+  urgent: boolean
+}
+
+export interface AnswerChange {
+  field: string
+  label: string
+  before: string
+  after: string
+}
+
+export interface ChangesResponse {
+  previous: {
+    id: string
+    created_at: string
+    overall_visit_level: Level | null
+    overall_visit_text: string | null
+  } | null
+  current?: { id: string; created_at: string; overall_visit_text: string | null }
+  same_model_version?: boolean
+  version_note?: string | null
+  inputs_changed?: AnswerChange[]
+  diseases?: {
+    disease: string
+    name: string
+    delta_points: number | null
+    band_changed: boolean
+    drivers: AnswerChange[]
+    sentences: string[]
+  }[]
 }

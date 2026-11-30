@@ -73,6 +73,24 @@ def whatif_request_model() -> type[BaseModel]:
     )
 
 
+@lru_cache(maxsize=1)
+def insights_request_model() -> type[BaseModel]:
+    """Same inputs as an assessment, for the non-persistent insights endpoint."""
+    assessment_model = request_model()
+    inputs_model = assessment_model.model_fields["inputs"].annotation
+    symptoms = {s["id"] for s in config("form_fields")["acute_symptoms"]}
+    return create_model(
+        "InsightsRequest",
+        __config__=ConfigDict(extra="forbid"),
+        acute_symptoms=(
+            list[StrictStr],
+            Field(default_factory=list, max_length=len(symptoms)),
+        ),
+        inputs=(inputs_model, Field(default_factory=inputs_model)),
+        units=(dict[StrictStr, StrictStr], Field(default_factory=dict)),
+    )
+
+
 def canonical_values(inputs: dict, chosen_units: dict, require_basics: bool = True) -> dict:
     """Convert to canonical units and validate. Raises FieldError with one message per field."""
     fields = form_fields()
