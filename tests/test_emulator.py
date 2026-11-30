@@ -92,12 +92,25 @@ def forged_token(uid: str, expires_in: int, project: str = PROJECT) -> str:
 
 def test_no_token_invalid_and_expired_are_401(client):
     person = Person()
-    assert client.get("/assessments").status_code == 401
-    for token in ("garbage", forged_token(person.uid, -3600),
-                  forged_token(person.uid, 3600, project="another-project"),
-                  forged_token("no-such-user", 3600)):
-        response = client.get("/assessments", headers={"Authorization": f"Bearer {token}"})
-        assert response.status_code == 401
+    protected = [
+        ("get", "/me"),
+        ("post", "/assess"),
+        ("get", "/assessments"),
+        ("get", "/me/prefill"),
+    ]
+    invalid_tokens = (
+        "garbage",
+        forged_token(person.uid, -3600),
+        forged_token(person.uid, 3600, project="another-project"),
+        forged_token("no-such-user", 3600),
+    )
+    for method, path in protected:
+        kwargs = {"json": {}} if method == "post" else {}
+        assert getattr(client, method)(path, **kwargs).status_code == 401
+        for token in invalid_tokens:
+            response = getattr(client, method)(
+                path, headers={"Authorization": f"Bearer {token}"}, **kwargs)
+            assert response.status_code == 401
 
 
 def test_verified_token_works_and_email_flag_is_read(client):

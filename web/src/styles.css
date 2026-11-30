@@ -491,6 +491,71 @@ span.chip.level-emergency { background: var(--urgent); }
 .risk-circle text { text-anchor: middle; dominant-baseline: middle; }
 .risk-circle .number { fill: var(--ink); font-size: 20px; font-weight: 700; }
 .risk-circle .caption { fill: var(--ink-2); font-size: 9px; }
+.risk-circle-animated .value { animation: none; }
+
+.whatif-panel { margin-top: 20px; }
+.whatif-advice {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--ring-medium);
+  background: rgba(255, 255, 255, 0.04);
+}
+.whatif-advice p { margin: 0 0 8px; }
+.whatif-advice ul { margin: 8px 0 0; padding-left: 1.2rem; }
+.whatif-layout { display: grid; gap: 16px; }
+.whatif-controls, .whatif-results { min-width: 0; }
+.whatif-controls { padding: 18px; border-radius: 1rem; background: rgba(255, 255, 255, 0.04); }
+.whatif-controls h3, .whatif-suggestions h3 { margin-top: 0; }
+.whatif-controls .field { margin-bottom: 12px; }
+.whatif-controls input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  accent-color: var(--ring-medium);
+}
+.whatif-controls input[type="range"]::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.whatif-controls input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+}
+.whatif-controls output, .whatif-bmi { display: inline-block; margin: 0; color: var(--ink-2); }
+.whatif-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 12px; }
+.whatif-results .card { margin: 0; }
+.whatif-condition { min-width: 0; }
+.whatif-condition.band-changed { animation: whatif-band-change 1.25s ease-out; }
+.whatif-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.whatif-comparison > div { min-width: 0; text-align: center; }
+.whatif-comparison > div > p { margin: 0 0 8px; }
+.whatif-comparison .risk-circle { width: min(100%, 116px); height: auto; }
+.whatif-suggestions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin-top: 20px; }
+.whatif-suggestions h3 { width: 100%; }
+.whatif-suggestions button { max-width: 100%; white-space: normal; text-align: left; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+@keyframes whatif-band-change {
+  from { outline: 2px solid var(--ring-medium); }
+  to { outline: 0 solid transparent; }
+}
+@media (min-width: 900px) {
+  .whatif-layout { grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.3fr); align-items: start; }
+}
 @keyframes ring-reveal { from { stroke-dasharray: 0 100; } }
 .report { max-width: 80ch; font-size: 0.96rem; line-height: 1.8; }
 .report h3 { margin: 1.45em 0 0.3em; }

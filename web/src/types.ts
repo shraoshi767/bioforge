@@ -66,6 +66,7 @@ export interface Check {
 export interface Assessment {
   id: string | null
   created_at: string
+  inputs: Record<string, Value>
   saved?: boolean
   not_saved_reason?: string | null
   overall_visit_level: Level
@@ -80,6 +81,62 @@ export interface Assessment {
   flags: { urgent: boolean }
   model_bundle_version: string
   guideline_version: string
+}
+
+export interface WhatIfRequest {
+  acute_symptoms: string[]
+  inputs: Record<string, Value>
+  units: Record<string, string>
+  changes: Record<string, Value>
+}
+
+export interface WhatIfLever {
+  id: string
+  form_field: string
+  label: string
+  kind: 'slider' | 'toggle' | 'choice'
+  current: Value | null
+  min?: number
+  max?: number
+  step?: number
+  unit?: string
+  options?: { value: string; label: string }[]
+  affects: string[]
+}
+
+export interface WhatIfCondition {
+  disease: string
+  name: string
+  kind: 'model' | 'measured_bmi'
+  status: 'ok' | 'not_applicable'
+  baseline: { band: Band | null; probability: number | null }
+  simulated: { band: Band | null; probability: number | null }
+  delta_points: number | null
+  band_changed: boolean
+  direction: 'lower' | 'higher' | 'about_the_same'
+  affected_by_changes: boolean
+  sentence: string
+  value_rule_note: string | null
+  badges: string[]
+}
+
+export interface WhatIfSuggestion {
+  id: string
+  change: { field: string; value: Value }
+  condition: string
+  delta_points: number
+  sentence: string
+}
+
+export interface WhatIfResponse {
+  model_bundle_version: string
+  guideline_version: string
+  bmi: { baseline: number; simulated: number } | null
+  levers: WhatIfLever[]
+  conditions: WhatIfCondition[]
+  suggestions?: WhatIfSuggestion[]
+  explainer: string
+  disclaimer: string
 }
 
 export interface Summary {

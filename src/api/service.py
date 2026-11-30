@@ -62,6 +62,11 @@ def known_conditions(values: dict) -> set[str]:
         values.get("treated_conditions") or [])
 
 
+def apply_changes(values: dict, changes: dict) -> dict:
+    """Return canonical values with proposed changes, without mutating the inputs."""
+    return {**values, **changes}
+
+
 def _missing_fields(missing: list[str]) -> list[dict]:
     catalog = config("form_catalog")
     names = []
@@ -110,6 +115,47 @@ class Assessor:
         else:
             result["message"] = messages["unavailable_message"]
         return result
+
+    def score_only(self, values: dict) -> dict:
+        """Score every disease without explanations, report generation, or persistence."""
+        features, rule_values = derive_features(values)
+        results = []
+        messages = config("guidelines")
+        known = known_conditions(values)
+        for disease in DISEASES:
+            item = self.bundle.diseases.get(disease)
+            result = {
+                "disease": disease,
+                "status": "model_unavailable",
+                "band": None,
+                "probability": None,
+                "scoring_path": "none",
+                "columns": list(item.settings["columns"]) if item else [],
+                "message": None,
+                "missing_fields": [],
+            }
+            if disease in known:
+                treated = disease in (values.get("treated_conditions") or [])
+                key = "under_care_message" if treated else "told_untreated_message"
+                result.update(status="under_care", message=messages[key])
+            else:
+                score: Score = score_disease(item, features)
+                result.update(
+                    status=score.status,
+                    scoring_path=score.scoring_path,
+                    band=score.band,
+                    probability=score.probability,
+                )
+                if score.status == "insufficient_data":
+                    result["missing_fields"] = _missing_fields(score.missing_required)
+                    labels = "; ".join(f["label"] for f in result["missing_fields"])
+                    result["message"] = (
+                        f"{messages['insufficient_message']} To estimate it, add: {labels}."
+                    )
+                elif score.status == "model_unavailable":
+                    result["message"] = messages["unavailable_message"]
+            results.append(result)
+        return {"results": results, "features": features, "rule_values": rule_values}
 
     def emergency(self, symptoms: list[str], values: dict) -> dict:
         advice = engine.emergency_advice(symptoms)

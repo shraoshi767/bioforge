@@ -123,7 +123,7 @@ export default function Assess({ form, canSave }: { form: FormConfig; canSave: b
   if (result) {
     return (
       <div className="assessment-results">
-        <Result assessment={result} headingRef={heading} />
+        <Result assessment={result} headingRef={heading} live />
         <button type="button" onClick={restart}>Start a new check</button>
       </div>
     )

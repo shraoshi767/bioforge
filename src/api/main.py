@@ -22,9 +22,11 @@ from src.api.auth import (
     current_user,
     firebase_app,
 )
-from src.api.schemas import FieldError, canonical_values, request_model
+from src.api.schemas import FieldError, canonical_values, request_model, whatif_request_model
 from src.api.service import Assessor
 from src.api.settings import CONSENT_VERSION, Settings, load_settings, validate
+from src.api.whatif import build_response as build_whatif_response
+from src.api.whatif import validate_changes as validate_whatif_changes
 from src.common import config, seed_everything
 from src.db.repository import (
     ASSESSMENT_ID,
@@ -106,6 +108,8 @@ def create_app(
     app.state.auth = auth_service or FirebaseAuthService(firebase_app(settings.project_id))
     app.state.assessor = assessor or Assessor(load_bundle(), generator_from_env())
     app.state.limiter = RateLimiter(settings.assess_rate_per_minute)
+    app.state.whatif_limiter = RateLimiter(
+        config("whatif")["limits"]["rate_limit_per_minute"])
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -284,6 +288,39 @@ def create_app(
                 reason = "storage_error"
         return {**result, "id": saved_id, "saved": saved_id is not None,
                 "not_saved_reason": reason, "created_at": created_at}
+
+    @app.post("/whatif")
+    def whatif(payload: dict = Body(...), user: User = Depends(current_user)):
+        if not app.state.whatif_limiter.allow(user.uid):
+            raise HTTPException(429, "Too many requests. Please wait a minute.",
+                                headers={"Retry-After": "60"})
+        assessor: Assessor = app.state.assessor
+        symptoms = payload.get("acute_symptoms")
+        known = {s["id"] for s in config("form_fields")["acute_symptoms"]}
+        urgent = []
+        if isinstance(symptoms, list):
+            urgent = list(dict.fromkeys(s for s in symptoms if isinstance(s, str) and s in known))
+        if urgent:
+            return assessor.emergency(urgent, {})
+
+        try:
+            body = whatif_request_model().model_validate(payload)
+        except ValidationError as error:
+            return field_errors(from_pydantic(error.errors()))
+        unknown = [symptom for symptom in body.acute_symptoms if symptom not in known]
+        if unknown:
+            return field_errors(
+                [{"field": "acute_symptoms", "message": "Choose only listed symptoms."}])
+        if not consented(user.uid):
+            raise HTTPException(403, "consent_required")
+        try:
+            values = canonical_values(body.inputs.model_dump(exclude_none=True), body.units)
+        except FieldError as error:
+            return field_errors(error.errors)
+        errors = validate_whatif_changes(values, body.changes)
+        if errors:
+            return field_errors(errors)
+        return build_whatif_response(assessor, values, body.changes)
 
     @app.get("/assessments")
     def list_assessments(

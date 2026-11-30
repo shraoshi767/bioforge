@@ -13,7 +13,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}) {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+) {
   const headers: Record<string, string> = {}
   // The SDK refreshes the short-lived ID token when needed.
   // A leftover session must not break requests if the sign-in service is not running; the
@@ -27,6 +30,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       method: options.method || 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
     })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')

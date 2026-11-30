@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, create_model
 
@@ -51,6 +52,25 @@ def request_model() -> type[BaseModel]:
         save: StrictBool = True
 
     return AssessRequest
+
+
+@lru_cache(maxsize=1)
+def whatif_request_model() -> type[BaseModel]:
+    """Request wrapper that reuses the generated assessment input model."""
+    assessment_model = request_model()
+    inputs_model = assessment_model.model_fields["inputs"].annotation
+    symptoms = {s["id"] for s in config("form_fields")["acute_symptoms"]}
+    return create_model(
+        "WhatIfRequest",
+        __config__=ConfigDict(extra="forbid"),
+        acute_symptoms=(
+            list[StrictStr],
+            Field(default_factory=list, max_length=len(symptoms)),
+        ),
+        inputs=(inputs_model, Field(default_factory=inputs_model)),
+        units=(dict[StrictStr, StrictStr], Field(default_factory=dict)),
+        changes=(dict[StrictStr, Any], Field(default_factory=dict)),
+    )
 
 
 def canonical_values(inputs: dict, chosen_units: dict, require_basics: bool = True) -> dict:

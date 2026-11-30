@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 EMULATOR_VARIABLES = ("FIREBASE_AUTH_EMULATOR_HOST", "FIRESTORE_EMULATOR_HOST")
 CONSENT_VERSION = "2026-11-v1"
@@ -52,5 +53,23 @@ def validate(settings: Settings) -> None:
         raise ConfigurationError(f"{present} may only be set when APP_ENV=local")
     if settings.db_backend == "memory":
         raise ConfigurationError("DB_BACKEND=memory is only allowed when APP_ENV=local")
-    if "*" in settings.frontend_origin or not settings.frontend_origin.startswith("https://"):
+    origin = settings.frontend_origin
+    try:
+        parsed_origin = urlsplit(origin)
+        _ = parsed_origin.port
+    except ValueError as error:
+        raise ConfigurationError(
+            "FRONTEND_ORIGIN must be one https origin outside local mode"
+        ) from error
+    if (
+        parsed_origin.scheme != "https"
+        or not parsed_origin.hostname
+        or parsed_origin.username is not None
+        or parsed_origin.password is not None
+        or parsed_origin.path
+        or parsed_origin.query
+        or parsed_origin.fragment
+        or any(character in origin for character in "*?,#")
+        or any(character.isspace() for character in origin)
+    ):
         raise ConfigurationError("FRONTEND_ORIGIN must be one https origin outside local mode")

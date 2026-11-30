@@ -3,6 +3,7 @@ import type { Assessment, DiseaseResult } from '../types'
 import EmergencyPanel from './EmergencyPanel'
 import Markdown from './Markdown'
 import RiskCircle from './RiskCircle'
+import WhatIf from './WhatIf'
 
 const BAND = { low: 'Low', medium: 'Medium', high: 'High' }
 const STATUS = {
@@ -70,9 +71,10 @@ function Card({ result }: { result: DiseaseResult }) {
   )
 }
 
-export default function Result({ assessment: a, headingRef }: {
+export default function Result({ assessment: a, headingRef, live = false }: {
   assessment: Assessment
   headingRef?: Ref<HTMLHeadingElement>
+  live?: boolean
 }) {
   return (
     <div className="result-page">
@@ -99,6 +101,9 @@ export default function Result({ assessment: a, headingRef }: {
             India. The low, medium and high cut-offs differ between conditions.
           </p>
           <div className="grid">{a.results.map((r) => <Card key={r.disease} result={r} />)}</div>
+          {live && !a.emergency && a.results.some((result) => result.status === 'ok') && (
+            <WhatIf assessment={a} />
+          )}
         </>
       )}
       {a.suggested_checks.length > 0 && (

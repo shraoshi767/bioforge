@@ -1,0 +1,67 @@
+levers:
+  - id: weight
+    form_field: weight_kg
+    kind: slider
+    label: Weight
+    features: [bmi]
+    limits:
+      decrease_kg: 15
+      increase_kg: 10
+      step_kg: 1
+      bmi_floor: 18.5
+  - id: activity
+    form_field: physically_active
+    kind: toggle
+    label: Physical activity
+    features: [physically_active]
+    limits: {}
+  - id: alcohol
+    form_field: heavy_alcohol
+    kind: toggle
+    label: Heavy alcohol use
+    features: [heavy_alcohol]
+    limits: {}
+  - id: fruit
+    form_field: eats_fruit_daily
+    kind: toggle
+    label: Eating fruit daily
+    features: [eats_fruit_daily]
+    limits: {}
+  - id: smoking
+    form_field: smoking_status
+    kind: choice
+    label: Smoking
+    features: [smoking_status, ever_smoked]
+    options: [current, former]
+    limits: {}
+
+limits:
+  same_threshold_points: 1.0
+  rate_limit_per_minute: 120
+  max_suggestions: 3
+  suggested_weight_drop_kg: 5
+
+templates:
+  shift: "People whose answers look like these tend to have {disease} about {sim} times in 100 in this data, compared with about {base} in 100 for your current answers."
+  same: "In this data, changing these answers makes little difference to this estimate."
+  not_part: "These changes are not part of this estimate."
+  measured_bmi: "Your BMI would be {sim} instead of {base}. Doctors judge weight by measured BMI, not by an estimate."
+  explainer: "This shows how the estimate shifts for people whose answers look like these. It does not show that changing a habit would change your own health. Habits and health are linked in complicated ways, and this data is mostly not from India."
+  value_rule_note: "Your entered values for this need a doctor's review, whatever these answers show."
+  suggestion_prefix: "Of the answers you can change, this one shifts the estimate most in the data: {sentence}"
+
+banned_phrases:
+  - "will lower"
+  - "will reduce"
+  - "will improve"
+  - "will prevent"
+  - "reduces your risk"
+  - "lowers your risk"
+  - "cuts your risk"
+  - "prevent"
+  - "cure"
+  - "guarantee"
+  - "you should lose"
+  - "protect you"
+  - "you will"
+  - "your risk will"

@@ -1,4 +1,5 @@
 import type { Band } from '../types'
+import { motion, useReducedMotion } from 'framer-motion'
 
 const RADIUS = 42
 
@@ -12,23 +13,54 @@ function percentText(probability: number): string {
 
 // The ring fill shows the percentage; its colour follows the risk band, which is also
 // written beside it, so colour is never the only signal.
-export default function RiskCircle({ probability, band }: {
+export default function RiskCircle({ probability, band, animate = false }: {
   probability: number | null
   band: Band | null
+  animate?: boolean
 }) {
+  const prefersReducedMotion = useReducedMotion()
+  const shouldAnimate = animate && !prefersReducedMotion
   const known = probability !== null && band !== null
   const text = known ? percentText(probability) : '–'
   return (
-    <svg className="risk-circle" viewBox="0 0 100 100" role="img"
+    <svg className={`risk-circle${shouldAnimate ? ' risk-circle-animated' : ''}`} viewBox="0 0 100 100" role="img"
       aria-label={known ? `Estimated risk ${text}` : 'No estimate'}>
       <circle className="track" cx="50" cy="50" r={RADIUS} />
       {known && (
-        <circle className={`value ring-${band}`} cx="50" cy="50" r={RADIUS}
-          pathLength={100}
-          strokeDasharray={`${Math.max(probability, 0.01) * 100} 100`}
-          transform="rotate(-90 50 50)" />
+        shouldAnimate ? (
+          <motion.circle
+            className={`value ring-${band}`}
+            cx="50"
+            cy="50"
+            r={RADIUS}
+            pathLength={100}
+            initial={{ strokeDasharray: '0 100' }}
+            animate={{ strokeDasharray: `${Math.max(probability, 0.01) * 100} 100` }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            transform="rotate(-90 50 50)"
+          />
+        ) : (
+          <circle className={`value ring-${band}`} cx="50" cy="50" r={RADIUS}
+            pathLength={100}
+            strokeDasharray={`${Math.max(probability, 0.01) * 100} 100`}
+            transform="rotate(-90 50 50)" />
+        )
       )}
-      <text className="number" x="50" y={known ? 50 : 52}>{text}</text>
+      {shouldAnimate ? (
+        <motion.text
+          key={text}
+          className="number"
+          x="50"
+          y={known ? 50 : 52}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
+          {text}
+        </motion.text>
+      ) : (
+        <text className="number" x="50" y={known ? 50 : 52}>{text}</text>
+      )}
       {known && <text className="caption" x="50" y="68">estimated</text>}
     </svg>
   )

@@ -17,6 +17,7 @@ from tests.conftest import LOCAL, headers, profile
 
 PRIVATE = [
     ("get", "/me"), ("post", "/me/consent"), ("post", "/assess"), ("get", "/assessments"),
+    ("post", "/whatif"),
     ("get", "/assessments/" + "a" * 32), ("delete", "/assessments/" + "a" * 32),
     ("get", "/me/prefill"), ("delete", "/me"),
 ]
@@ -45,6 +46,17 @@ def test_every_route_is_either_public_or_covered_above(client):
 @pytest.mark.parametrize("path", ["/form-config", "/guidelines", "/health"])
 def test_public_endpoints(client, path):
     assert client.get(path).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [("get", "/health"), ("get", "/form-config"), ("get", "/me"), ("post", "/assess"),
+     ("post", "/whatif")],
+)
+def test_responses_are_not_cached(client, method, path):
+    kwargs = {"json": {}} if method == "post" else {}
+    response = getattr(client, method)(path, **kwargs)
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_health_reports_paths(client):
@@ -315,6 +327,9 @@ def test_production_requires_https(assessor, repo, fake_auth, monkeypatch):
         (Settings(frontend_origin="https://a.example", db_backend="memory"), False),
         (Settings(frontend_origin="*"), False),
         (Settings(frontend_origin="http://a.example"), False),
+        (Settings(frontend_origin="https://a.example/path"), False),
+        (Settings(frontend_origin="https://a.example,https://b.example"), False),
+        (Settings(frontend_origin="https://a.example?next=/"), False),
         (Settings(frontend_origin="https://a.example", auth_enabled=False), False),
     ],
 )
